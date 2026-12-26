@@ -62,7 +62,7 @@ Picture a miniature riverside brewery town seen from a fixed three-quarter angle
 - **Skirmish** supports solo play and public or invite-only multiplayer with bots. Every map reports profit and operating costs and offers Market, Echo, Overreact and Planner AI.
 - **Campaign** follows a retailer, wholesaler and distributor through three missions. Each has a team cost ceiling and local on-time service target. The thresholds are initial playtest values.
 - **Engine** tracks individual unfilled requests, dispatches and production. All games finish at the final settlement. The historical 40-round implementation asked for an additional order after the last charge. The new implementation omits that decision.
-- **Architecture** uses TypeScript for the simulation, Canvas and SVG for the shared map and Node.js for online rooms. The game has no required hosted services. The legacy Meteor app is archived independently.
+- **Architecture** uses TypeScript for the simulation, Canvas and SVG for the shared map and Node.js for online rooms. The game has no required hosted services. The original Meteor app is available in the [original repository](https://github.com/lines-hr/beergame).
 
 ## Proposed next work
 

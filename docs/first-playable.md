@@ -1,6 +1,6 @@
 # Beergame 2.0 engine
 
-Browser skirmishes, hosted rooms and campaign missions use the same [simulation](../game/engine/network.ts), [board](../game/network-map.ts) and [round and results screens](../game/network-game.ts). Built-in and saved maps are data. The [map catalog](../game/engine/maps.ts) converts the two original 2.0 paths into ordinary sites and links and includes Twin Rivers. The older cost-only simulator remains available for earlier 2.0 room API clients and reference tests. The Meteor game is archived separately.
+Browser skirmishes, hosted rooms and campaign missions use the same [simulation](../game/engine/network.ts), [board](../game/network-map.ts) and [round and results screens](../game/network-game.ts). Built-in and saved maps are data. The [map catalog](../game/engine/maps.ts) converts the two original 2.0 paths into ordinary sites and links and includes Twin Rivers. The older cost-only simulator remains available for earlier 2.0 room API clients and reference tests.
 
 ## Choose a map
 

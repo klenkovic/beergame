@@ -13,8 +13,7 @@
     "build": "npm run typecheck && vite build && node game/notices.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
-    "start": "node server/start.ts",
-    "test:legacy": "node --test tests/legacy/legacy-game.test.mjs"
+    "start": "node server/start.ts"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "5.3.1",
