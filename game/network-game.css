@@ -1,0 +1,98 @@
+#net-page, #room-network {--retail: light-dark(#995410,#ffcb65); padding-bottom: 30px}
+#network-warning {color: var(--retail); margin-top: 16px}
+:is(#network-workspace, #room-network) h1, :is(#network-workspace, #room-network) h2 {overflow-wrap:anywhere}
+:is(#network-workspace, #room-network) .heading {flex-wrap:wrap}
+.nw-layout {display:grid; grid-template-columns:minmax(0,1fr) clamp(340px,31vw,410px); gap:16px; align-items:start}
+.nw-map {min-width:0}
+.nw-layout p, :is(#network-workspace, #room-network) > .card p {font-size:14px; color:var(--muted); margin-top:8px; line-height:1.45}
+.nw-map p {text-align:center}
+#nw-form {grid-column:2; grid-row:1 / 3; min-width:0}
+#nw-form h2 {margin-top:4px; font-size:26px}
+#nw-form h3 {margin:16px 0 4px; font-size:17px}
+#nw-form label {display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:15px; padding:9px 0; overflow-wrap:anywhere}
+#nw-form input {width:86px; flex:none; text-align:center; font-size:18px; font-weight:900; background:light-dark(#edf3e6,#223f39); border:1px solid var(--line); border-radius:10px; padding:8px 3px}
+#nw-form em {display:block; font-size:13px; font-style:normal; color:var(--muted); font-weight:700}
+#nw-sale {border-top:1px solid var(--line); margin-top:6px}
+#nw-form button {margin:18px 0 4px}
+#nw-commit {text-align:center}
+.nw-metrics {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 6px; border-block:1px solid var(--line); padding:14px 0; margin:14px 0; color:var(--muted); font-size:14px; font-weight:800}
+.nw-metrics b {display:block; font-size:21px; color:var(--pine); overflow-wrap:anywhere}
+.nw-books {min-width:0; padding:18px}
+.nw-books .spread, :is(#network-workspace, #room-network) > .card .spread {flex-wrap:wrap; gap:10px}
+.nw-books .scroller {margin-top:8px}
+#nw-history, #nw-edit {color:var(--jade)}
+#nw-log, :is(#network-workspace, #room-network) > .card {margin-top:16px}
+:is(#network-workspace, #room-network) table {font-size:14px}
+#nw-inspect {width:auto; max-width:100%}
+.nw-key {display:flex; flex-wrap:wrap; gap:18px; font-size:14px; margin:16px 0}
+.nw-key b {border-bottom:3px solid var(--jade)}
+.nw-key b:first-child {border-bottom:3px dashed var(--retail)}
+#nw-chart {display:grid; grid-template-columns:auto 1fr; gap:0 12px; font-size:13px; color:var(--muted)}
+#nw-chart span:nth-child(2) {align-self:end}
+#nw-chart svg {grid-area:1/2/3/3; height:145px; width:100%; min-width:0}
+#nw-chart div {grid-column:2}
+@media(max-width:950px) {
+  .nw-layout {grid-template-columns:minmax(0,1fr)}
+  #nw-form {grid-column:auto; grid-row:auto}
+  .nw-metrics {font-size:13px}
+  .nw-metrics b {font-size:18px}
+}
+@media(max-width:480px) {
+  #nw-buyers th,#nw-buyers td {font-size:12px; padding:8px 4px; white-space:normal}
+  #nw-buyers td:first-child {overflow-wrap:anywhere; max-width:90px}
+  .nw-books {padding:14px}
+}
+
+.preset-options {display:grid; min-width:0; gap:12px; border:none; margin:0; padding:0}
+.preset-options label {overflow-wrap:anywhere; min-width:0}
+.preset-options input {display:block; width:100%; margin-top:5px; padding:10px; background:light-dark(#f4f4e8,#102421); border:1px solid var(--line); border-radius:10px}
+.preset-options p {color:var(--muted); line-height:1.45}
+.preset-header {display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding-top:10px}
+.preset-header button {color:var(--jade); font-size:14px; padding:4px}
+.preset-preview {min-width:0}
+.preset-preview .chain-canvas, #room-preview .chain-canvas {min-width:0}
+#room-preview:has(.chain-scroll) {aspect-ratio:auto}
+#room-map,#room-roster b,.room-entry span {overflow-wrap:anywhere}
+#room-form,#room-options,#setup {grid-template-columns:minmax(0,1fr)}
+#room-form label,#setup label {min-width:0}
+@media(max-width:480px) {
+  .preset-preview .chain-canvas, #room-preview .chain-canvas {min-width:460px}
+}
+.preset-map, .preset-rules {display:grid; min-width:0; gap:10px; align-content:start}
+#room-dialog .preset-options p {font-size:14px}
+#room-network #nw-form button:disabled {background:var(--line); color:var(--pine); box-shadow:none; cursor:default}
+@media(min-width:850px) {
+  dialog:has(form:not([hidden]) .preset-options:not(:disabled)) {width:min(94vw,960px)}
+  .preset-options {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:22px}
+  #setup:has(.preset-options:enabled), #room-form:has(.preset-options:enabled) {grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center}
+  #setup .preset-options,
+  #room-dialog .preset-options, #room-form:has(.preset-options:enabled) :is(#watch-info,#entry-error,#room-action) {grid-column:1/-1}
+  #room-dialog #room-form:has(.preset-options:enabled) #room-options {display:contents}
+  #room-form:has(.preset-options:enabled) #role-label {grid-area:2/2}
+  #room-form:has(.preset-options:enabled) #visibility-note {grid-area:4/2; font-size:14px}
+  #room-form:has(.preset-options:enabled) #join-info {grid-area:4/1; font-size:14px}
+}
+
+.preset-slots summary {cursor:pointer; font-weight:850}
+.preset-slots > div {display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:6px; margin-top:8px}
+.preset-slots label {display:flex; align-items:center; gap:6px; font-size:14px}
+.preset-slots input {flex:none; width:17px; height:17px; padding:0; margin:0; accent-color:var(--jade)}
+#setup .preset-map [role=status] {color:light-dark(#984020,#ffa487)}
+.preset-map [role=status]:empty {display:none}
+.skirmish-rules summary {cursor:pointer; font-weight:850}
+.skirmish-rules[open] {display:grid; gap:8px}
+.skirmish-rules .rates {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; font-size:14px}
+.nw-actions {display:flex; flex-wrap:wrap; gap:6px; color:var(--jade)}
+#nw-form .nw-actions button, .nw-actions button {margin:0; font-size:14px; padding:7px 10px; background:light-dark(#edf3e6,#223f39)}
+#nw-advice,.nw-mission {background:light-dark(#fef2cc,#3c3827); padding:12px; border-radius:12px}
+.nw-mission {margin-bottom:14px}
+#net-restore {width:auto; margin:0; font-size:14px; padding:8px}
+
+.nw-round {display:flex; align-items:center; gap:16px; margin:16px 0 8px; font-weight:800}
+.nw-round input {flex:1; min-width:0; accent-color:var(--jade)}
+#nw-log h3 {margin:20px 0 8px}
+.nw-flow {margin-top:12px}
+.nw-flow .flow-row {grid-template-columns:minmax(90px,auto) 1fr minmax(90px,auto); gap:8px; font-size:14px}
+@media(max-width:480px) {
+  .nw-flow .flow-row {grid-template-columns:85px 1fr 85px; font-size:12px}
+}

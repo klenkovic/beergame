@@ -1,0 +1,27 @@
+#watch .watch-heading h1, #watch-route-title {overflow-wrap: anywhere}
+#watch select {max-width: 100%}
+#demand-form:has(#demand-shop) > div {grid-column: 1 / -1}
+#watch #demand-shop {display: block; width: 100%; margin-top: 4px; font-size: 16px}
+#watch-routes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  margin-block: 16px 22px;
+}
+#watch-routes > div {min-width: 0}
+#watch-routes .scroller {margin-block: 8px 14px}
+#watch:has(#watch-routes) td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 150px;
+}
+@media (max-width: 1000px) {
+  #demand-form .shop-target {grid-column: 1 / -1}
+  #watch-routes {grid-template-columns: minmax(0, 1fr)}
+}
+@media (min-width: 720px) {
+  #watch-map .chain-canvas {min-width: 0}
+  #watch:has(#watch-routes) th, #watch:has(#watch-routes) td {font-size: 13px; padding-inline: 5px}
+  #watch:has(#watch-routes) th {white-space: normal; line-height: 1.2}
+}

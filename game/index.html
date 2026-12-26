@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#163e34" />
+    <script>
+      // Apply a saved preference before the first paint, even on a slow connection.
+      try {
+        const saved = localStorage.getItem('beergame-theme')
+        if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved
+      } catch {}
+    </script>
+    <title>Beergame</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="at-menu">
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+            <g
+              stroke="#0c2e28"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              transform="rotate(-9 24 24)"
+            >
+              <path
+                fill="#fff3cd"
+                fill-rule="evenodd"
+                d="M29 15h10q5 0 5 5v10q0 7-8 7h-7Zm4 6v10h3q2 0 2-2v-8Z"
+              />
+              <path fill="#ef922b" d="M6 13h28v26q0 4-4 4H10q-4 0-4-4Z" />
+              <path fill="#ffca43" stroke="none" d="M8 16h22v20q0 3-3 3H8Z" />
+              <path stroke="#b86914" d="M25 22v13m-7-13v13" />
+              <path stroke="#fff4af" d="M11 20v15" />
+              <path
+                fill="#fff9e9"
+                d="M6 16C0 14 2 6 9 7 11 0 20 1 22 5c4-3 10-1 10 3 8 0 7 10 0 10h-7v4a3 3 0 0 1-6 0v-5c-3 2-7 1-8-1-2 2-4 1-5 0Z"
+              />
+            </g>
+          </svg>
+          Beergame
+        </div>
+        <nav aria-label="Game controls">
+          <label class="theme" title="Color theme">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+              <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+            </svg>
+            <select id="theme" aria-label="Color theme">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <button id="help"><i data-icon="help"></i>How to play</button>
+          <button id="home"><i data-icon="home"></i>Main menu</button>
+        </nav>
+      </div>
+    </header>
+    <section id="main-menu" aria-label="Main menu">
+      <div id="menu-landscape" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="menu-panel">
+          <h1>Beergame</h1>
+          <p>Run a supply chain with your team. Can you keep up with demand without overstocking?</p>
+          <button id="resume-room" class="primary" hidden><i data-icon="arrow"></i><span>Continue multiplayer<em></em></span></button>
+          <button id="continue" hidden><i data-icon="arrow"></i><span><b>Continue</b><em></em></span></button>
+          <button id="new"><i data-icon="plus"></i><span>New game<em>Set up a solo skirmish</em></span></button>
+          <button id="campaign"><i data-icon="flag"></i><span>Campaign<em>Play through three missions</em></span></button>
+          <button id="network-editor"><i data-icon="network"></i><span>Map editor<em>Design and save skirmish maps</em></span></button>
+          <button id="online"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M2 20c0-7.5 14-7.5 14 0M16 5a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 5" />
+            </svg><span>Multiplayer<em>Host, join or watch a room</em></span></button>
+          <p id="menu-warning" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+    <section class="wrap" id="net-page" hidden>
+      <p id="network-warning" hidden role="status"></p>
+      <div id="network-workspace"></div>
+    </section>
+    <main class="wrap">
+      <section id="room" aria-label="Multiplayer room" hidden>
+        <div class="spread">
+          <div class="room-invite">
+            <span>Room <strong id="room-code"></strong></span>
+            <button id="copy-invite">Copy invite</button>
+          </div>
+          <button id="leave-room">Leave room</button>
+        </div>
+        <div id="room-lobby" class="card" hidden>
+          <div id="room-overview">
+            <h2 id="room-map"></h2>
+            <p id="room-settings"></p>
+            <div id="room-preview" class="map" role="img"></div>
+            <div id="chain-counts"></div>
+            <p id="chain-route"></p>
+            <p id="slot-guide"></p>
+          </div>
+          <details id="room-team" open>
+            <summary>Players</summary>
+            <h2 id="slots-title">Player slots</h2>
+            <ul id="room-roster"></ul>
+          </details>
+          <button class="primary" id="start-room">Start game</button>
+        </div>
+        <div id="view-access" hidden>
+          <div id="access-requests" aria-live="polite"></div>
+          <details id="audience" hidden>
+            <summary></summary>
+            <div id="watchers"></div>
+          </details>
+        </div>
+        <p id="room-status" role="status"></p>
+        <p id="room-problem" role="alert" hidden></p>
+      </section>
+      <section id="watch" hidden></section>
+      <div class="heading">
+        <h1>River Town</h1>
+        <div class="progress">
+          <span id="round" aria-live="polite"></span>
+          <div id="segments" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="layout" id="play">
+        <div
+          class="map"
+          id="board"
+          role="img"
+          aria-label="River Town supply chain. Beer travels from the brewery through the distributor and wholesaler to the retailer. Orders travel the opposite way."
+        ></div>
+        <aside class="card">
+          <div class="identity">
+            <div class="portrait" id="portrait"></div>
+            <div>
+              <small>Your role</small>
+              <h2 id="role"></h2>
+            </div>
+          </div>
+          <p id="neighbors" hidden></p>
+          <dl id="balances"></dl>
+          <div id="order-confirmation" hidden>
+            <h2 id="locked-quantity"></h2>
+            <p>Your next turn begins when everyone has submitted.</p>
+          </div>
+          <form id="order">
+            <div class="spread">
+              <label for="quantity" id="order-label"></label>
+              <button type="button" id="hint">Order hint</button>
+            </div>
+            <div class="stepper">
+              <button type="button" id="subtract" aria-label="Decrease by one">
+                <i data-icon="minus"></i>
+              </button>
+              <input
+                id="quantity"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max="9999"
+                step="1"
+                required
+                value="4"
+              />
+              <button type="button" id="add" aria-label="Increase by one"><i data-icon="plus"></i></button>
+            </div>
+            <button type="submit" class="primary" id="submit"></button>
+            <p id="eta"></p>
+          </form>
+        </aside>
+        <section class="card report">
+          <div class="spread">
+            <h2>This round</h2>
+            <button id="history"><i data-icon="history"></i>History</button>
+          </div>
+          <dl id="activity"></dl>
+          <div id="flow"></div>
+          <div class="spread recap">
+            <p id="summary" aria-live="polite"></p>
+            <button id="explain">Explain round</button>
+          </div>
+        </section>
+      </div>
+      <section class="card" id="results" hidden></section>
+      <section id="room-network" hidden></section>
+    </main>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <div class="spread">
+        <h2 id="room-title">Multiplayer</h2>
+        <button id="room-close" aria-label="Close dialog">✕</button>
+      </div>
+      <div id="room-content"></div>
+    </dialog>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <div class="spread">
+        <h2 id="modal-title"></h2>
+        <button aria-label="Close dialog" id="close"><i data-icon="close"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

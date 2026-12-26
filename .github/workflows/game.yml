@@ -1,0 +1,37 @@
+name: Beergame
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Type-check and build the production image
+        run: docker build --tag beergame:ci .
+      - name: Verify the served page, JavaScript bundle and WebSocket rooms
+        run: |
+          docker run --detach --init --read-only --name game --publish 127.0.0.1:8080:8080 beergame:ci
+          trap 'docker logs game && docker rm --force game' EXIT
+          url=http://127.0.0.1:8080
+          curl --retry 5 --retry-connrefused --fail --silent --show-error "$url/" > index.html
+          bundle=$(grep -oE 'src="[^"]+\.js"' index.html | head -1 | cut -d '"' -f 2)
+          test -n "$bundle"
+          curl --fail --silent --show-error --dump-header headers "$url/${bundle#/}" > bundle.js
+          test -s bundle.js
+          grep -iE '^Content-Type: (application|text)/javascript' headers
+          BEERGAME_TEST_URL="$url" node --test tests/live.test.mjs

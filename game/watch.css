@@ -1,0 +1,94 @@
+#watch {
+  --demand-color: light-dark(#286494, #8fd8ff);
+  --order-color: light-dark(#a45314, #ffbe68);
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding-bottom: 32px;
+}
+#watch .spread {flex-wrap: wrap; gap: 8px 18px}
+#watch .watch-heading {margin-block: 18px}
+#watch .watch-heading div {display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center}
+#watch-progress {font-size: 17px; color: var(--jade)}
+#watch .card {margin-top: 16px; min-width: 0}
+#watch p, #watch .watch-axis {font-size: 14px; color: var(--muted)}
+#watch p {margin-top: 10px}
+#watch input, #watch select {
+  min-width: 0;
+  border: 1px solid light-dark(#ccd6c4, #496860);
+  background: light-dark(#f4f4e8, #102421);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+#watch select {width: auto; margin: 0; font-weight: 850}
+#demand-form {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) repeat(2, 100px) 140px auto auto;
+  gap: 12px;
+  align-items: end;
+}
+#demand-form label {font-size: 14px}
+#demand-form input {display: block; width: 100%; margin-top: 4px; font-size: 16px}
+#demand-form input:user-invalid {border-color: light-dark(#ac452d, #ff9f82)}
+#demand-form button {font-size: 15px; min-height: 39px}
+#set-demand {margin-bottom: 3px}
+#reset-demand {color: var(--jade)}
+#watch #demand-guide {margin-top: 5px}
+#watch #demand-schedule {
+  grid-column: 1 / -1;
+  font-weight: 800;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 2px;
+}
+#watch-totals {display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px}
+#watch-totals dt {font-size: 15px; color: var(--muted)}
+#watch-totals dd {font-size: clamp(20px, 2.2vw, 28px); overflow-wrap: anywhere}
+#watch-totals div:first-child dd {color: var(--demand-color)}
+#watch th, #watch td {font-size: 14px; padding: 9px 8px}
+#watch td:first-child {font-weight: 900; min-width: 112px}
+#watch td:first-child span {
+  display: block;
+  font-size: 13px;
+  max-width: 140px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  color: var(--muted);
+}
+#watch td.watch-debt {color: light-dark(#a33e28, #ff9f82); font-weight: 900}
+#watch td.watch-locked {color: var(--order-color); font-weight: 900}
+#watch .scroller {max-height: 490px}
+#watch-key {display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 14px 0 6px; font-size: 14px}
+#watch-key b::before {content: ''; display: inline-block; vertical-align: middle; margin-right: 7px; width: 25px; border-top: 3px solid var(--order-color)}
+#watch-key b:first-child::before {border-top: 3px dashed var(--demand-color)}
+#watch-chart {
+  color: var(--muted);
+  font-size: 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+  text-align: right;
+  gap: 0 10px;
+}
+#watch-chart span:first-child {align-self: start}
+#watch-chart svg {grid-area: 1/2/3/3; height: 110px; width: 100%; min-width: 0; overflow: visible}
+#watch-chart .watch-orders {stroke: var(--order-color); fill: var(--order-color)}
+#watch-chart .watch-demand {stroke: var(--demand-color); fill: var(--demand-color)}
+#watch-chart polyline {stroke-width: 2.5; stroke-linejoin: round}
+#watch-chart .watch-demand polyline {stroke-dasharray: 6 4}
+@media (max-width: 1000px) {
+  #demand-form {grid-template-columns: repeat(3,minmax(0,1fr)) auto auto}
+  #demand-form > div {grid-column: 1 / -1}
+}
+@media (max-width: 720px) {
+  #demand-form {grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px 6px}
+  #demand-form label {grid-column: span 2; font-size: 13px}
+  #demand-form button {grid-column: span 3; font-size: 14px; padding: 6px}
+  #demand-form input {padding: 7px}
+  #watch-totals {grid-template-columns: repeat(2,minmax(0,1fr))}
+  #watch .watch-heading {margin-block: 12px}
+  #watch .card {margin-top: 12px}
+  #watch th, #watch td {font-size: 13px}
+  #watch select {font-size: 14px}
+  #watch td:first-child span {max-width: 100px}
+}

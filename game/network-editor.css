@@ -1,0 +1,100 @@
+.net-editor {
+  --ne-surface: light-dark(#e2ecda,#284840);
+  --ne-alert: light-dark(#99402a,#ffa487);
+  padding: clamp(14px,2vw,26px) 0 30px;
+}
+.net-editor .card {padding: 20px; min-width: 0}
+.net-editor .ne-top, .net-editor .ne-row, .net-editor .ne-tools, .ne-top > div, .ne-add {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ne-top {margin-bottom: 18px}
+.ne-top button {font-size: 15px; color: var(--jade)}
+.net-editor button:disabled {opacity: .5; cursor: default; box-shadow: none}
+.ne-grid {display: grid; grid-template-columns: minmax(0,1fr) clamp(315px,29vw,365px); gap: 20px}
+.ne-work, .net-editor label {min-width: 0}
+.ne-tools {margin-bottom: 12px}
+.ne-tools button {background: var(--ne-surface); font-size: 15px; padding: 10px 14px}
+.ne-tools button:hover:enabled {filter: brightness(.94)}
+#net-connect, #net-add-link {color: var(--paper); background: var(--pine)}
+#net-connect[aria-pressed=true] {color: #372c12; background: var(--gold)}
+.net-editor p, #net-links {font-size: 14px; color: var(--muted)}
+#net-tip {margin: 12px 0}
+.net-editor p.ne-warning {color: var(--ne-alert); font-weight: 850}
+.net-editor label {display: block; font-size: 14px}
+.net-editor input, .net-editor select, #net-demand {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid light-dark(#d5dacb,#46635b);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: light-dark(#f6f7ee,#102421);
+  font: inherit;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 5px;
+  height: 42px;
+}
+#net-demand {height: auto; resize: vertical; min-height: 42px}
+.net-editor input:user-invalid {border-color: var(--ne-alert)}
+#net-route,.ne-launch,.ne-library {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+}
+#net-route {grid-template-columns: 1fr 1fr 122px auto}
+#net-add-link {height: 42px; padding-inline: 16px}
+.ne-library {grid-template-columns: 1fr 96px auto 1fr auto auto; margin-bottom: 18px}
+.ne-library button {height: 42px; background: var(--ne-surface)}
+.ne-library button:hover:enabled {filter: brightness(.94)}
+#net-save {background: var(--pine); color: var(--paper)}
+#net-delete {color: var(--ne-alert); background: transparent}
+#net-storage {grid-column: 1/-1; overflow-wrap: anywhere}
+.ne-launch {grid-template-columns: 1.5fr 1fr minmax(210px,.7fr); margin-top: 18px}
+#net-status {align-self: center; overflow-wrap: anywhere}
+.ne-guide {background: var(--ne-surface); border-radius: 12px; padding: 12px}
+.ne-work .ne-guide {margin-top: 16px}
+.ne-guide summary {font-weight: 850; cursor: pointer}
+.ne-guide p,.ne-guide label {margin-top: 8px; line-height: 1.45}
+.net-editor .ne-guide p {color: var(--pine)}
+.ne-side {align-self: start; display: grid; gap: 16px}
+#net-remove {font-size: 14px; color: var(--ne-alert); padding: 6px}
+.ne-fields {display: grid; gap: 12px; grid-template-columns: 1fr 87px}
+#net-bars {display: flex; align-items: end; gap: 0.5%; height: 32px; border-bottom: 2px solid var(--line); margin: 10px 0}
+#net-bars i {flex: 1; background: var(--jade); border-radius: 3px 3px 0 0}
+.ne-links {border-top: 1px solid var(--line); padding-top: 16px}
+.ne-links h2 {font-size: 19px; margin-bottom: 10px}
+#net-links > div {display: grid; grid-template-columns: minmax(0,1fr) 100px 28px; gap: 6px; align-items: center; padding: 4px 0}
+#net-links span {font-weight: 800; color: var(--pine); overflow-wrap: anywhere}
+#net-links select {margin: 0; font-size: 14px; padding: 6px; height: 36px}
+#net-links button {font-size: 22px; color: var(--ne-alert); padding: 2px}
+@media (max-width: 1110px) {
+  #net-route {grid-template-columns: repeat(2, minmax(0,1fr))}
+  .ne-launch {grid-template-columns: 1fr 1fr minmax(205px,auto)}
+}
+@media (max-width: 960px) {
+  .ne-grid {grid-template-columns: minmax(0,1fr)}
+  .ne-library {grid-template-columns: minmax(0,1fr) 90px auto}
+  .net-editor .card {padding: 16px}
+  .ne-side {gap: 12px}
+}
+@media (max-width: 600px) {
+  .ne-top {margin-bottom: 10px}
+  .ne-top button {font-size: 14px; padding: 5px}
+  .ne-tools button {padding: 8px; font-size: 14px}
+  .ne-add {gap: 5px}
+  .net-editor .card {padding: 14px}
+  .ne-grid {gap: 14px}
+  .ne-launch {margin-top: 14px; grid-template-columns: minmax(0,1fr)}
+  .ne-library {grid-template-columns: minmax(0,1fr) 70px auto; gap: 8px}
+  .ne-library button {padding: 6px; font-size: 14px}
+  .ne-library input,.ne-library select {padding: 6px}
+  #net-route, .ne-launch {gap: 10px}
+  #net-add-link {padding: 5px}
+}
+#net-file-error:not(:empty) {margin: 0 0 12px}

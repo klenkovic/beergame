@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!LICENSE.md
+!game/
+!game/**
+game/dist/
+game/node_modules/
+game/.env*
+!vite.config.ts
+!server/
+!server/**

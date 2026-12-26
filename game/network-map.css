@@ -1,0 +1,66 @@
+.chain-scroll {
+  overflow-x: auto;
+  border-radius: 17px;
+  max-width: 100%;
+  border: 1px solid light-dark(#c5d8b6, #31524d);
+  background-color: light-dark(#e2edcf, #16322f);
+  background-image: radial-gradient(light-dark(#c7d7b4, #264940) .85px, transparent .95px);
+  background-size: 15px 15px;
+  box-shadow: inset 0 2px 6px #0e312212;
+}
+.chain-canvas {
+  display: block;
+  width: 100%;
+  min-width: 660px;
+  user-select: none;
+  -webkit-user-select: none;
+  text-anchor: middle;
+  font-size: 14px;
+  font-weight: 900;
+}
+.chain-canvas [role=button], .chain-delay.editable {cursor: pointer}
+.chain-canvas [role=button]:focus-visible {outline: none}
+.chain-road {fill: none; stroke-linecap: round; stroke-linejoin: round}
+.chain-asphalt {stroke-width: 8; stroke: light-dark(#628577, #628c81)}
+.chain-stripe {stroke: light-dark(#f5ffe7, #b8d5be); stroke-width: 1.4; stroke-dasharray: 6 6}
+.chain-hit {stroke: transparent; stroke-width: 25}
+.chain-arrow {fill: light-dark(#174e3c, #bbf1c4); stroke: light-dark(#174e3c, #bbf1c4); stroke-width: 2}
+.chain-delay rect {fill: var(--paper); stroke: light-dark(#71977d, #77a595); stroke-width: 1.5}
+.chain-delay text {fill: var(--pine); font-size: 13px}
+.chain-delay .chain-count {
+  fill: var(--pine);
+  stroke: light-dark(#e2edcf, #16322f);
+  stroke-width: 5px;
+  paint-order: stroke;
+}
+.chain-cargo {fill: #f9bb4a; stroke: #724e28; stroke-width: 2; animation: chain-trip 1.6s linear forwards; pointer-events: none}
+@keyframes chain-trip {
+  0%, 100% {opacity:0}
+  12%, 86% {opacity:1}
+}
+@media (prefers-reduced-motion: reduce) {.chain-cargo {display:none}}
+.chain-order {fill:#fff; stroke:#255284}
+.chain-road[role=button]:is(:hover,:focus-visible) .chain-asphalt {stroke: light-dark(#116149, #85caba)}
+.chain-node.movable {cursor: grab; touch-action: none}
+.chain-node.movable:active {cursor: grabbing}
+.chain-node.connecting {cursor: crosshair}
+.chain-base {
+  fill: var(--paper);
+  stroke: light-dark(#90b591, #567e75);
+  stroke-width: 1.8;
+  filter: drop-shadow(0 3px 0 #123a301c);
+}
+.chain-tag {fill: light-dark(#d5e9d8, #34554b)}
+.chain-name, .chain-price {fill: var(--pine)}
+.chain-node.chosen .chain-base {fill: #16493c; stroke: #ffbf3d; stroke-width: 4}
+.chain-node.chosen .chain-tag {fill: var(--gold)}
+.chain-node.chosen .chain-price {fill: #342b14}
+.chain-node.chosen .chain-name {fill: #fff9e9}
+.chain-node[role=button]:is(:hover,:focus-visible) .chain-base {stroke: light-dark(#167056,#8dddb3); stroke-width: 3}
+.chain-node.chosen[role=button]:is(:hover,:focus-visible) .chain-base {stroke:#ffe2a2}
+
+.chain-terrain {opacity:.82; pointer-events:none}
+[data-dark] .chain-terrain {opacity:.55; filter:brightness(.5) saturate(.75)}
+.chain-canvas:has(.chain-terrain) .chain-asphalt {stroke-width:11; stroke:light-dark(#445b4c,#6c8c80)}
+.chain-canvas:has(.chain-terrain) .chain-stripe {stroke:light-dark(#fff9d8,#deede7)}
+.chain-canvas:has(.chain-terrain) .chain-node {filter:drop-shadow(0 4px 3px #14281c40)}
