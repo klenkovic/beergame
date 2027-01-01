@@ -1,3 +1,4 @@
+import { errorText, hr, mapTitle, redrawRound, strategyName, t, unit } from './i18n.ts'
 import { networkSetup, siteOption } from './network-setup.ts'
 import { renderNetworkRoom } from './network-game.ts'
 import { setupNetworkWatch } from './network-watch.ts'
@@ -89,31 +90,31 @@ function pick<T extends string>(select: HTMLSelectElement, items: readonly T[], 
 }
 
 function roomTitle(room: RoomState) {
-  return room.settings.network ? room.settings.network.name : mapNames[room.settings.map]
+  return room.settings.network ? mapTitle(room.settings.network.name) : t(mapNames[room.settings.map])
 }
 
 function roomForm(labels: Hooks['labels'], enter: (room: RoomState) => void, invite = '') {
-  showDialog('Multiplayer', `
+  showDialog(t('Multiplayer'), `
     <div class="room-tabs">
-      <button id="browse-tab">Browse</button>
-      <button id="host-tab">Host</button>
-      <button id="join-tab">Join by code</button>
+      <button id="browse-tab">${t('Browse')}</button>
+      <button id="host-tab">${t('Host')}</button>
+      <button id="join-tab">${t('Join by code')}</button>
     </div>
     <section id="directory">
-      <div id="room-list" aria-label="Available rooms"></div>
-      <p>Locked rooms require an invite link or room code. Watching requires host approval.</p>
+      <div id="room-list" aria-label="${t('Available rooms')}"></div>
+      <p>${t('Locked rooms require an invite link or room code. Watching requires host approval.')}</p>
     </section>
     <form id="room-form">
-      <label>Your name<input id="player-name" required maxlength="24" autocomplete="nickname" /></label>
-      <label id="code-label">Room code<input id="join-code" maxlength="6" autocomplete="off" /></label>
+      <label>${t('Your name')}<input id="player-name" required maxlength="24" autocomplete="nickname" /></label>
+      <label id="code-label">${t('Room code')}<input id="join-code" maxlength="6" autocomplete="off" /></label>
       <div id="room-options">
-        <label>Visibility<select id="room-visibility"><option value="private">Private · invite only</option><option value="public">Public · anyone can join</option></select></label>
+        <label>${t('Visibility')}<select id="room-visibility"><option value="private">${t('Private · invite only')}</option><option value="public">${t('Public · anyone can join')}</option></select></label>
         <p id="visibility-note"></p>
-        <label>Map<select id="room-scenario"></select></label>
+        <label>${t('Map')}<select id="room-scenario"></select></label>
         <fieldset class="preset-options" hidden disabled></fieldset>
       </div>
       <p id="join-info"></p>
-      <label id="role-label">Your role<select id="room-role"></select></label>
+      <label id="role-label">${t('Your role')}<select id="room-role"></select></label>
       <p id="watch-info" hidden></p>
       <p class="room-error" id="entry-error" role="alert"></p>
       <button class="primary" id="room-action"></button>
@@ -130,8 +131,8 @@ function roomForm(labels: Hooks['labels'], enter: (room: RoomState) => void, inv
   const visibility = el('room-visibility') as HTMLSelectElement
   function explainVisibility() {
     el('visibility-note').textContent = visibility.value === 'public'
-      ? 'The browser shows the host and map names. Anyone can choose an open seat.'
-      : 'The browser shows a locked room without your name or invite code.'
+      ? t('The browser shows the host and map names. Anyone can choose an open seat.')
+      : t('The browser shows a locked room without your name or invite code.')
   }
   visibility.onchange = explainVisibility
   explainVisibility()
@@ -148,15 +149,15 @@ function roomForm(labels: Hooks['labels'], enter: (room: RoomState) => void, inv
     const watching = role.value === 'observer' || role.value === 'director'
     const note = el('watch-info')
     note.hidden = !watching
-    note.textContent = (joining ? 'Host approval required. ' : '') +
-      (role.value === 'director' ? 'See every site and set retail demand without playing a site.' : 'Watch every site and its history without playing.')
-    action.textContent = joining ? watching ? 'Request access' : 'Join room' : 'Create room'
+    note.textContent = (joining ? t('Host approval required. ') : '') +
+      (role.value === 'director' ? t('See every site and set retail demand without playing a site.') : t('Watch every site and its history without playing.'))
+    action.textContent = joining ? watching ? t('Request access') : t('Join room') : t('Create room')
   }
   role.onchange = describeRole
   function hostRoles() {
     picker.load()
-    info.textContent = 'Guests receive the map automatically. Manage seats in the lobby.'
-    role.add(new Option('Director · no site', 'director'))
+    info.textContent = t('Guests receive the map automatically. Manage seats in the lobby.')
+    role.add(new Option(t('Director · no site'), 'director'))
     describeRole()
   }
   function mode(join: boolean, browsing = false) {
@@ -177,7 +178,7 @@ function roomForm(labels: Hooks['labels'], enter: (room: RoomState) => void, inv
     hostTab.setAttribute('aria-pressed', String(!join && !browsing))
     joinTab.setAttribute('aria-pressed', String(join))
     error.textContent = ''
-    action.textContent = join ? 'Find room' : 'Create room'
+    action.textContent = join ? t('Find room') : t('Create room')
     info.textContent = ''
     el('watch-info').hidden = true
     if (!join) hostRoles()
@@ -201,7 +202,7 @@ function roomForm(labels: Hooks['labels'], enter: (room: RoomState) => void, inv
     const roomCode = code.value.toUpperCase()
     const seat = role.value
     if (!player && (!joining || inspected)) {
-      error.textContent = 'Enter a player name.'
+      error.textContent = t('Enter a player name.')
       return
     }
     error.textContent = ''
@@ -214,13 +215,14 @@ function roomForm(labels: Hooks['labels'], enter: (room: RoomState) => void, inv
         if (!form.isConnected) return
         const open = room.phase === 'lobby' ? room.slots.filter(slot => vacant(room, slot)).map(slot => slot.role) : []
         if (room.phase === 'finished') {
-          error.textContent = 'This game has ended.'
+          error.textContent = t('This game has ended.')
           return
         }
         pick(role, open, roomLabels(room, labels))
-        role.add(new Option('Observer · no site', 'observer'))
-        if (!room.watchers.some(w => w.role === 'director')) role.add(new Option('Director · no site', 'director'))
-        info.textContent = `${roomTitle(room)} · ${room.settings.rounds} rounds · ${room.settings.policy} bots`
+        role.add(new Option(t('Observer · no site'), 'observer'))
+        if (!room.watchers.some(w => w.role === 'director')) role.add(new Option(t('Director · no site'), 'director'))
+        info.textContent = hr ? `${roomTitle(room)} · ${room.settings.rounds} ${unit(room.settings.rounds, 'round')} · Računalo · ${strategyName(room.settings.policy)}`
+          : `${roomTitle(room)} · ${room.settings.rounds} rounds · ${room.settings.policy} bots`
         el('role-label').hidden = false
         name.required = true
         inspected = true
@@ -248,7 +250,7 @@ function roomForm(labels: Hooks['labels'], enter: (room: RoomState) => void, inv
     } catch (reason) {
       if (!form.isConnected) return
       if (joining && inspected) mode(true)
-      error.textContent = reason instanceof RoomError ? reason.message : 'Cannot reach multiplayer. Check the connection and try again.'
+      error.textContent = reason instanceof RoomError ? errorText(reason.message) : t('Cannot reach multiplayer. Check the connection and try again.')
     } finally {
       online.disabled = action.disabled = false
       browseTab.disabled = hostTab.disabled = joinTab.disabled = false
@@ -273,8 +275,10 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
   const showNetworkWatch = setupNetworkWatch(watch, send)
   const networkHost = el('room-network')
 
+  let lastProblem = ''
   function problem(message = '') {
-    el('room-problem').textContent = message
+    lastProblem = message
+    el('room-problem').textContent = errorText(message, snapshot?.settings.network)
     el('room-problem').hidden = !message
   }
 
@@ -295,8 +299,9 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
     el('order').hidden = locked
     el('order-confirmation').hidden = !locked
     if (!locked) return
-    el('locked-quantity').textContent = quantity === undefined ? 'Order locked'
-      : quantity === 0 ? 'Skipped this round'
+    el('locked-quantity').textContent = quantity === undefined ? t('Order locked')
+      : quantity === 0 ? t('Skipped this round')
+      : hr ? `${producing ? 'U proizvodnji' : 'Naručeno'} · ${quantity} ${unit(quantity, 'case')}`
       : `${quantity} ${quantity === 1 ? 'case' : 'cases'} ${producing ? 'queued' : 'ordered'}`
   }
 
@@ -336,15 +341,16 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
     document.querySelector<HTMLElement>('.heading')!.hidden = false
     onExit()
     if (message) {
-      showDialog('Room closed', '<p id="closed-message"></p>')
+      showDialog(t('Room closed'), '<p id="closed-message"></p>')
       el('closed-message').textContent = message
     }
   }
 
   function configure(command: LiveCommand, removed?: string) {
     if (!removed) return send(command)
-    showDialog('Remove player?', '<p id="remove-info"></p><button class="primary confirm" id="remove-player">Remove player</button>')
-    el('remove-info').textContent = `${removed} will lose access to this room. They can rejoin if another slot is open.`
+    showDialog(t('Remove player?'), `<p id="remove-info"></p><button class="primary confirm" id="remove-player">${t('Remove player')}</button>`)
+    el('remove-info').textContent = hr ? `Igrač ${removed} izgubit će pristup sobi. Ako postoji slobodno mjesto, može se ponovno pridružiti.`
+      : `${removed} will lose access to this room. They can rejoin if another slot is open.`
     el('remove-player').onclick = () => {
       dialog.close()
       send(command)
@@ -368,10 +374,10 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
       player.className = member ? 'player' : 'bot'
       if (role === room.you) player.classList.add('self')
       const parts = member ? [member.name] : [modeLabel(mode)]
-      if (role === room.you) parts.push('you')
-      if (member?.host) parts.push('host')
-      if (member && !member.connected) parts.push('offline')
-      if (room.phase === 'playing' && member?.submitted) parts.push('ready')
+      if (role === room.you) parts.push(t('you'))
+      if (member?.host) parts.push(t('host'))
+      if (member && !member.connected) parts.push(t('offline'))
+      if (room.phase === 'playing' && member?.submitted) parts.push(t('ready'))
       player.textContent = parts.join(' · ')
       if (lobby) {
         const image = document.createElement('div')
@@ -388,10 +394,11 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
       if (!lobby && host && member && !member.connected && room.members.length > 1 && room.phase !== 'finished') {
         const replace = document.createElement('button')
         replace.className = 'room-kick'
-        replace.textContent = 'Replace with bot'
+        replace.textContent = t('Replace with bot')
         replace.onclick = () => {
-          showDialog('Release seat?', '<p id="replace-info"></p><button class="primary confirm" id="replace">Confirm</button>')
-          el('replace-info').textContent = `${member.name} will lose access to the ${names[role]} seat.`
+          showDialog(t('Release seat?'), `<p id="replace-info"></p><button class="primary confirm" id="replace">${t('Confirm')}</button>`)
+          el('replace-info').textContent = hr ? `Igrač ${member.name} izgubit će pristup mjestu „${names[role]}”.`
+            : `${member.name} will lose access to the ${names[role]} seat.`
           el('replace').onclick = () => {
             dialog.close()
             if (session) send({ action: 'replace', role })
@@ -413,10 +420,11 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
     function row(w: WatcherInfo, pending: boolean) {
       const item = document.createElement('div')
       const name = document.createElement('span')
-      const role = w.role === 'director' ? 'Director' : 'Observer'
+      const role = w.role === 'director' ? t('Director') : t('Observer')
       name.textContent = pending
-        ? `${w.name} requests ${role} access · all records${w.role === 'director' ? ' and demand control' : ''}`
-        : [w.name, role, w.host && 'host', w.id === room.watchId && 'you', !w.connected && 'offline'].filter(Boolean).join(' · ')
+        ? hr ? `${w.name} traži pristup za ulogu „${role}” · svi podaci${w.role === 'director' ? ' i upravljanje potražnjom' : ''}`
+          : `${w.name} requests ${role} access · all records${w.role === 'director' ? ' and demand control' : ''}`
+        : [w.name, role, w.host && t('host'), w.id === room.watchId && t('you'), !w.connected && t('offline')].filter(Boolean).join(' · ')
       item.append(name)
       function control(text: string, allow: boolean) {
         const button = document.createElement('button')
@@ -425,8 +433,8 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
         item.append(button)
       }
       if (host && !w.host && room.phase !== 'finished') {
-        if (pending && !(director && w.role === 'director')) control('Approve', true)
-        control(pending ? 'Decline' : 'Remove', false)
+        if (pending && !(director && w.role === 'director')) control(t('Approve'), true)
+        control(pending ? t('Decline') : t('Remove'), false)
       }
       return item
     }
@@ -435,21 +443,21 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
     el('audience').hidden = !room.watchers.length
     const observers = room.watchers.length - Number(!!director)
     el('audience').querySelector('summary')!.textContent = [
-      director && 'Director · ' + director.name, observers && observers + (observers === 1 ? ' observer' : ' observers'),
+      director && t('Director') + ' · ' + director.name, observers && observers + ' ' + unit(observers, 'observer'),
     ].filter(Boolean).join(' · ')
     el('watchers').replaceChildren(...room.watchers.map(w => row(w, false)))
   }
 
-  function apply(room: RoomState) {
+  function apply(room: RoomState, languageChanged = false) {
     const me = room.members.find(member => member.role === room.you)
     const watching = !!room.watchRole
     const host = me?.host ?? room.watchers.some(w => w.id === room.watchId && w.host)
     const lobby = room.phase === 'lobby'
-    const renderNetwork = room.networkView && (room.networkView.history.length !== snapshot?.networkView?.history.length ||
+    const renderNetwork = room.networkView && (languageChanged || room.networkView.history.length !== snapshot?.networkView?.history.length ||
       !!room.networkView.history.at(-1)?.orders !== !!snapshot?.networkView?.history.at(-1)?.orders)
-    const first = !snapshot?.view
+    const first = languageChanged || !snapshot?.view
     const changed = room.view && (first || room.view.round !== snapshot?.view?.round || room.phase !== snapshot?.phase)
-    if (snapshot?.phase !== room.phase || snapshot?.pending !== room.pending) {
+    if (languageChanged || snapshot?.phase !== room.phase || snapshot?.pending !== room.pending) {
       layout(lobby, watching)
       if (room.settings.network) {
         document.querySelector<HTMLElement>('main > .heading')!.hidden = true
@@ -459,16 +467,18 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
       // Keep requests above a long lobby roster and below the compact in-game controls.
       if (lobby) el('room-lobby').before(el('view-access'))
       else el('room-lobby').after(el('view-access'))
-      team.open = lobby
+      if (!languageChanged) team.open = lobby
       el('room-lobby').hidden = !!room.pending
       el('room-code').textContent = room.code
       el('room-map').textContent = roomTitle(room)
-      el('room-settings').textContent = `${room.settings.rounds} rounds · ${room.settings.visibility} · ${room.settings.policy} default AI`
+      el('room-settings').textContent = hr
+        ? `${room.settings.rounds} ${unit(room.settings.rounds, 'round')} · ${room.settings.visibility === 'public' ? 'javna' : 'privatna'} · Zadana strategija · ${strategyName(room.settings.policy)}`
+        : `${room.settings.rounds} rounds · ${room.settings.visibility} · ${room.settings.policy} default AI`
       el('copy-invite').hidden = !!room.pending || room.phase === 'finished'
-      el('copy-invite').textContent = 'Copy invite'
-      leave.textContent = room.phase === 'finished' ? 'Main menu' : 'Leave room'
+      el('copy-invite').textContent = t('Copy invite')
+      leave.textContent = room.phase === 'finished' ? t('Main menu') : t('Leave room')
     }
-    if (room.phase === 'finished') {
+    if (!languageChanged && room.phase === 'finished') {
       clearTimeout(timer)
       socket?.close()
       socket = undefined
@@ -486,26 +496,28 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
     }
     start.hidden = !lobby || !host
     const waiting = room.members.filter(m => !m.submitted)
-    let status = host ? 'Invite your team, then start when everyone has joined.' : 'Waiting for the host to start.'
+    let status = host ? t('Invite your team, then start when everyone has joined.') : t('Waiting for the host to start.')
     const required = requiredSeats(room)
     if (lobby && required.length) {
       const names = roomLabels(room, labels)
-      status = 'Waiting for players at ' + required.map(s => names[s.role]).join(', ') + '.'
+      status = t('Waiting for players at ') + required.map(s => names[s.role]).join(', ') + '.'
     }
-    if (lobby && !room.members.length) status = 'At least one person must join a site to start.'
+    if (lobby && !room.members.length) status = t('At least one person must join a site to start.')
     if (room.phase === 'playing') {
       const names = waiting.map(m => m.name).join(', ')
-      if (!me) status = 'Watching live · Waiting for ' + names + '.'
-      else if (me.submitted) status = (room.settings.network ? 'Decision' : 'Order') + ' locked. Waiting for ' + names + '.'
-      else status = room.settings.network ? 'Your turn. Submit your quantities and next price together.' : 'Your turn. Submit your order to continue.'
+      if (!me) status = t('Watching live · Waiting for ') + names + '.'
+      else if (me.submitted) status = hr ? `${room.settings.network ? 'Odluka potvrđena' : 'Narudžba potvrđena'}. Čeka se · ${names}.`
+        : (room.settings.network ? 'Decision' : 'Order') + ' locked. Waiting for ' + names + '.'
+      else status = room.settings.network ? t('Your turn. Submit your quantities and next price together.') : t('Your turn. Submit your order to continue.')
       if (room.members.some(m => !m.connected)) {
-        status += host && room.members.length > 1 ? ' Open Players to replace an offline seat.' : ' A player is offline.'
+        status += host && room.members.length > 1 ? t(' Open Players to replace an offline seat.') : t(' A player is offline.')
       }
     }
     if (room.pending) status = room.watchRole === 'director' && room.watchers.some(w => w.role === 'director')
-      ? 'Another director was approved. Leave and request observer access to watch instead.'
+      ? t('Another director was approved. Leave and request observer access to watch instead.')
+      : hr ? `Čeka se odobrenje domaćina za ulogu „${room.watchRole === 'director' ? t('Director') : t('Observer')}”.`
       : `Waiting for the host to approve your ${room.watchRole} request.`
-    if (room.phase === 'finished') status = room.pending ? 'The game ended before approval.' : 'Game complete'
+    if (room.phase === 'finished') status = room.pending ? t('The game ended before approval.') : t('Game complete')
     if (el('room-status').textContent !== status) el('room-status').textContent = status
     if (renderNetwork) {
       renderNetworkRoom(networkHost, room, send)
@@ -566,7 +578,7 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
       busy = false
       if (message.type === 'left') return exit()
       if (message.type === 'error') {
-        if ([401, 404].includes(message.status)) return exit(message.message)
+        if ([401, 404].includes(message.status)) return exit(errorText(message.message))
         if (offline || message.status >= 500) return reconnect()
         if (snapshot) apply(snapshot)
         problem(message.message)
@@ -611,9 +623,9 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
     url.searchParams.set('room', session!.code)
     try {
       await navigator.clipboard.writeText(url.href)
-      el('copy-invite').textContent = 'Link copied'
+      el('copy-invite').textContent = t('Link copied')
     } catch {
-      showDialog('Share this invite', '<input aria-label="Room link" id="room-link" readonly>')
+      showDialog(t('Share this invite'), `<input aria-label="${t('Room link')}" id="room-link" readonly>`)
       const link = el('room-link') as HTMLInputElement
       link.value = url.href
       link.select()
@@ -624,12 +636,12 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
       exit()
       return
     }
-    showDialog('Leave room?', `
-      <p>${snapshot?.watchRole ? 'You will leave the viewing gallery.' :
-        offline ? 'Your seat may stay reserved until the host replaces you.' :
-        snapshot?.members.length === 1 && snapshot.phase === 'playing' ? 'You are the last player. Leaving ends this game for everyone.' :
-        snapshot?.phase === 'lobby' ? 'Your seat will become available.' : 'A bot will take your seat for the rest of the game.'}</p>
-      <button class="primary confirm" id="confirm-leave">Leave room</button>`)
+    showDialog(t('Leave room?'), `
+      <p>${snapshot?.watchRole ? t('You will leave the viewing gallery.') :
+        offline ? t('Your seat may stay reserved until the host replaces you.') :
+        snapshot?.members.length === 1 && snapshot.phase === 'playing' ? t('You are the last player. Leaving ends this game for everyone.') :
+        snapshot?.phase === 'lobby' ? t('Your seat will become available.') : t('A bot will take your seat for the rest of the game.')}</p>
+      <button class="primary confirm" id="confirm-leave">${t('Leave room')}</button>`)
     el('confirm-leave').onclick = () => {
       if (offline) exit()
       else if (session) {
@@ -651,7 +663,7 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
     onEnter()
     layout(true)
     el('room-code').textContent = session.code
-    el('room-status').textContent = 'Reconnecting…'
+    el('room-status').textContent = t('Reconnecting…')
     el('copy-invite').hidden = true
     connect()
   }
@@ -661,6 +673,18 @@ export function setupOnline({ labels, portrait, onMatch, onEnter, onExit }: Hook
     resume,
     savedCode: () => saved?.code,
     playingNetwork: () => !!snapshot?.settings.network,
+    refreshLanguage() {
+      if (!session) return
+      if (!snapshot) {
+        el('room-status').textContent = t('Reconnecting…')
+        return
+      }
+      rosterKey = accessKey = ''
+      problem(lastProblem)
+      const room = snapshot
+      const host = room.watchRole ? watch : room.settings.network ? networkHost : document.querySelector('main')!
+      redrawRound(host, () => apply(room, true))
+    },
     refreshTheme() {
       if (snapshot?.phase === 'lobby' && !snapshot.pending) preview(snapshot, labels)
     },

@@ -1,10 +1,11 @@
+import { cash as money, hr, message, setupLanguage, t, unit } from './i18n.ts'
 import { flowBars } from './flow.ts'
 import '@fontsource-variable/nunito'
 import { setupNetworks } from './network-game.ts'
 import { setupTheme } from './theme.ts'
 import { mapNames, sitesFor } from './engine/scenario.ts'
 import { missions, performanceFor } from './engine/campaign.ts'
-import { roleNames as labels } from './engine/maps.ts'
+import { roleNames } from './engine/maps.ts'
 import { setupForm } from './setup.ts'
 import { setupOnline } from './online.ts'
 import { createBoard, createPreview } from './board.ts'
@@ -52,7 +53,10 @@ const element = <T extends HTMLElement = HTMLElement>(id: string) => document.ge
 const form = element<HTMLFormElement>('order')
 const input = element<HTMLInputElement>('quantity')
 const modal = element<HTMLDialogElement>('modal')
-const money = (value: number) => '$' + value.toLocaleString('en-US')
+const labels = { ...roleNames }
+function translateRoles() {
+  for (const role of Object.keys(roleNames) as Role[]) labels[role] = message(roleNames[role])
+}
 let options: SoloOptions = { map: 'river', role: 'shop', rounds: 16, policy: 'Echo' }
 let game: SoloGame | undefined
 let roles = sitesFor(options.map)
@@ -61,6 +65,13 @@ let board: Awaited<ReturnType<typeof createBoard>> | undefined
 let chartObserver: ResizeObserver | undefined
 let drawChart: (() => void) | undefined
 let rooms: ReturnType<typeof setupOnline> | undefined
+setupLanguage(() => {
+  translateRoles()
+  networks.refreshLanguage()
+  if (document.body.classList.contains('at-menu')) showMenu()
+  else rooms?.refreshLanguage()
+})
+translateRoles()
 setupTheme(dark => {
   if (rooms && document.body.classList.contains('at-menu')) paintMenu(dark)
   rooms?.refreshTheme()
@@ -78,8 +89,13 @@ element('close').onclick = () => modal.close()
 const networks = setupNetworks(openDialog)
 element('help').onclick = () =>
   document.body.classList.contains('at-menu') || networks.active() || rooms?.playingNetwork() ? networks.help() : openDialog(
-    'How to play',
-    `
+    t('How to play'),
+    hr ? `
+  <p>Tvoja uloga u ekipi je ${labels[options.role].toLowerCase()}. Gajbe putuju od proizvođača do kupaca, a narudžbe u suprotnom smjeru. Zadovolji potražnju uz što manje troškove cijelog opskrbnog lanca.</p>
+  <p><b>U svakom krugu</b> stižu isporuke i tvoja lokacija šalje koliko god gajbi može. Neispunjene narudžbe prenose se u sljedeći krug. U svakom krugu plaćaš ${money(options.tuning?.holding ?? 1)} po gajbi na zalihi i ${money(options.tuning?.penalty ?? 2)} po gajbi koju duguješ.</p>
+  <p><b>Odaberi koliko gajbi želiš naručiti.</b> Unesi nulu za prelazak u sljedeći krug bez naručivanja. Najkraći rok isporuke u krugovima iznosi ${game?.view().leadTime ?? 2}. Proizvodnja traje dva kruga.</p>
+  <p><b>U dolasku</b> su već naručene gajbe koje još nisu stigle. Ponovno naručivanje može malu nestašicu pretvoriti u nagli skok narudžbi prema proizvođaču.</p>
+  <p>Nakon ${options.rounds} krugova usporedi svoje narudžbe s potražnjom kupaca i provjeri uspjeh ekipe.</p>` : `
   <p>Run the ${labels[options.role].toLowerCase()} with your team. Cases move from the ${labels[roles.at(-1)!].toLowerCase()} to customers. Orders travel in reverse. Keep total supply chain costs low while meeting demand.</p>
   <p><b>Each round</b>, deliveries arrive and your site ships as many cases as possible. Unfilled requests carry over as backorders. You pay ${money(options.tuning?.holding ?? 1)} per case in stock and ${money(options.tuning?.penalty ?? 2)} per backorder every round.</p>
   <p><b>Choose how many cases to order.</b> Enter zero to skip ordering and advance the round. Resupply takes at least ${game?.view().leadTime ?? 2} rounds. The ${labels[roles.at(-1)!].toLowerCase()} produces cases in two rounds.</p>
@@ -88,13 +104,14 @@ element('help').onclick = () =>
   )
 
 function mountBoard() {
-  const key = [options.map, ...roles].join('/')
+  const key = [options.map, hr, ...roles].join('/')
   if (boardKey === key) return
   board?.destroy()
   board = undefined
   boardKey = key
   const host = element('board')
-  host.setAttribute('aria-label', `${mapNames[options.map]}. Cases travel from ${[...roles].reverse().map(id => labels[id]).join(' to ')}. Orders travel in reverse.`)
+  host.setAttribute('aria-label', hr ? `${t(mapNames[options.map])}. Smjer dostave · ${[...roles].reverse().map(id => labels[id]).join(' → ')}. Narudžbe putuju u suprotnom smjeru.`
+    : `${t(mapNames[options.map])}. Cases travel from ${[...roles].reverse().map(id => labels[id]).join(' to ')}. Orders travel in reverse.`)
   // A slow renderer initialization must not replace a more recently chosen map.
   const layer = document.createElement('div')
   layer.style.height = '100%'
@@ -113,7 +130,7 @@ function mountBoard() {
   }).catch(() => {
     if (!host.contains(layer)) return
     boardKey = undefined
-    layer.textContent = 'Map unavailable. You can play using the round report.'
+    layer.textContent = t('Map unavailable. You can play using the round report.')
   })
 }
 
@@ -135,14 +152,15 @@ function showMenu() {
   const resume = element('continue')
   const room = rooms?.savedCode()
   element('resume-room').hidden = !room
-  element('resume-room').querySelector('em')!.textContent = room ? 'Room ' + room : ''
+  element('resume-room').querySelector('em')!.textContent = room ? t('Room') + ' ' + room : ''
   element('online').hidden = !!room
   const continuing = networks.inProgress()
   resume.classList.toggle('primary', !room && continuing)
   element('new').classList.toggle('primary', !room && !continuing)
   const unlocked = networks.progress()
-  element('campaign').querySelector('em')!.textContent = unlocked
-    ? `${unlocked} of ${missions.length} missions complete` : `Play through ${missions.length} missions`
+  element('campaign').querySelector('em')!.textContent = hr
+    ? unlocked ? `Dovršene misije · ${unlocked} od ${missions.length}` : t('Play through three missions')
+    : unlocked ? `${unlocked} of ${missions.length} missions complete` : `Play through ${missions.length} missions`
   window.scrollTo(0, 0)
 }
 element('home').onclick = showMenu
@@ -153,8 +171,8 @@ function present() {
   chartObserver?.disconnect()
   drawChart = undefined
   roles = options.active ?? sitesFor(options.map)
-  document.title = mapNames[options.map] + ' · Beergame'
-  document.querySelector('.heading h1')!.textContent = mapNames[options.map]
+  document.title = t(mapNames[options.map]) + ' · Beergame'
+  document.querySelector('.heading h1')!.textContent = t(mapNames[options.map])
   element('results').hidden = true
   element('play').hidden = false
   element('role').textContent = labels[options.role]
@@ -162,13 +180,13 @@ function present() {
   const route = element('neighbors')
   route.hidden = roles.length === sitesFor(options.map).length
   route.textContent = [
-    position === roles.length - 1 ? 'Produces here' : 'Orders from ' + labels[roles[position + 1]],
-    'ships to ' + (position === 0 ? 'customers' : labels[roles[position - 1]]),
+    position === roles.length - 1 ? t('Produces here') : t('Orders from ') + labels[roles[position + 1]],
+    t('ships to ') + (position === 0 ? t('customers') : labels[roles[position - 1]]),
   ].join(' · ')
   element('portrait').innerHTML = portrait(options.role)
   const producing = options.role === roles.at(-1)
-  element('order-label').textContent = producing ? 'Cases to produce' : 'Cases to order'
-  element('hint').textContent = producing ? 'Production hint' : 'Order hint'
+  element('order-label').textContent = producing ? t('Cases to produce') : t('Cases to order')
+  element('hint').textContent = producing ? t('Production hint') : t('Order hint')
   input.value = String(game!.view().history.at(-2)?.order ?? 4)
   mountBoard()
   render()
@@ -178,7 +196,7 @@ function present() {
 element('campaign').onclick = () => newGame(true)
 element('new').onclick = () => newGame(false)
 function newGame(campaign: boolean) {
-  openDialog('New game', '')
+  openDialog(t('New game'), '')
   setupForm(labels, networks.progress(), index => {
     if (networks.startMission(index)) modal.close()
   }, (network, role) => {
@@ -206,9 +224,9 @@ element('history').onclick = () => {
       money(s.cost),
     ])
   openDialog(
-    labels[options.role] + ' history',
+    hr ? 'Povijest · ' + labels[options.role] : labels[options.role] + ' history',
     table(
-      ['Round', 'Demand', 'Received', 'Shipped', 'Stock', 'Backlog', 'Pending', 'Ordered', 'Cost'],
+      [t('Round'), t('Demand'), t('Received'), t('Shipped'), t('Stock'), t('Backlog'), t('Pending'), t('Ordered'), t('Cost')],
       rows.reverse(),
     ),
     true,
@@ -216,15 +234,15 @@ element('history').onclick = () => {
 }
 function balance(symbol: 'box' | 'backlog' | 'truck' | 'cost', label: string, value: string | number, debt = false) {
   const meaning = {
-    box: 'Cases left after shipping',
-    backlog: 'Cases you still owe',
-    truck: 'Ordered but not yet received',
-    cost: 'Your cost so far',
+    box: t('Cases left after shipping'),
+    backlog: t('Cases you still owe'),
+    truck: t('Ordered but not yet received'),
+    cost: t('Your cost so far'),
   }[symbol]
   return `<div class="${debt ? 'debt' : ''}"><dt><i>${icon(symbol)}</i><span>${label}<em>${meaning}</em></span></dt><dd>${value}</dd></div>`
 }
 function activity(symbol: keyof typeof shapes, label: string, value: number) {
-  return `<div><dt><i>${icon(symbol, 25)}</i>${label}</dt><dd>${value} <span>${value === 1 ? 'case' : 'cases'}</span></dd></div>`
+  return `<div><dt><i>${icon(symbol, 25)}</i>${label}</dt><dd>${value} <span>${unit(value, 'case')}</span></dd></div>`
 }
 
 function roundFacts() {
@@ -236,14 +254,14 @@ function roundFacts() {
   const requested = owed + seat.incomingOrder
   const available = opening + seat.arrived
   const supplier = options.role === roles.at(-1) ? 'production' : labels[roles[roles.indexOf(options.role) + 1]]
-  const customer = options.role === roles[0] ? 'Customers' : labels[roles[roles.indexOf(options.role) - 1]]
+  const customer = options.role === roles[0] ? t('Customers') : labels[roles[roles.indexOf(options.role) - 1]]
   return { seat, prior, round, opening, owed, requested, available, supplier, customer }
 }
 
 function renderFlow() {
   const { seat } = roundFacts()
   element('flow').innerHTML = flowBars(seat.inventory, seat.backlog, seat.pending, seat.shipped, seat.arrived)
-  element('summary').innerHTML = `<b>${seat.shipped} shipped</b> · <b>${seat.arrived} received</b> · ${money(seat.cost)}`
+  element('summary').innerHTML = `<b>${seat.shipped} ${t('shipped')}</b> · <b>${seat.arrived} ${t('received')}</b> · ${money(seat.cost)}`
 }
 
 element('explain').onclick = () => {
@@ -252,7 +270,16 @@ element('explain').onclick = () => {
   const waiting = options.role === roles.at(-1) ? 'still in production' : 'still due from your supplier, including cases waiting to ship'
   const holding = options.tuning?.holding ?? 1
   const penalty = options.tuning?.penalty ?? 2
-  openDialog(`Round ${round} explained`, `
+  openDialog(hr ? `Objašnjenje ${round}. kruga` : `Round ${round} explained`, hr ? `
+    <p><b>Zaliha</b> je količina koju možeš poslati. Početna zaliha iznosila je ${opening}. ${options.role === roles.at(-1) ? 'Proizvedeno' : 'Primljeno od dobavljača (' + supplier + ')'} · ${seat.arrived}.</p>
+    <div class="math">${opening} + ${seat.arrived} primljeno = ${available} dostupno</div>
+    <p><b>Potražnja</b> je količina koju kupac traži u ovom krugu. Nova potražnja (${customer}) iznosi ${seat.incomingOrder}. Dug iz ranijih krugova iznosi ${owed}.</p>
+    <div class="math">${owed} dug + ${seat.incomingOrder} novo = ${requested} traženo</div>
+    <p>Automatski je poslano <b>${seat.shipped}</b>. Na zalihi ostaje ${seat.inventory}. ${seat.backlog ? `Preostali dug (${seat.backlog}) prenosi se u sljedeći krug kao <b>zaostala narudžba</b>.` : 'Sve su narudžbe ispunjene.'}</p>
+    <p><b>U dolasku</b> su gajbe ${options.role === roles.at(-1) ? 'koje se još proizvode' : 'koje dobavljač još nije isporučio, uključujući one koje čekaju otpremu'}.</p>
+    <div class="math">${prior?.pending ?? 0} u dolasku + ${prior?.order ?? 0} naručeno u prošlom krugu − ${seat.arrived} primljeno = ${seat.pending} u dolasku</div>
+    <p>Po krugu plaćaš ${money(holding)} za svaku gajbu na zalihi i ${money(penalty)} za svaku gajbu koju duguješ.</p>
+    <div class="math">${seat.inventory} × ${money(holding)} + ${seat.backlog} × ${money(penalty)} = ${money(seat.cost)} u ovom krugu</div>` : `
     <p><b>Stock</b> is what you can ship. You started with ${opening} cases and ${seat.arrived} ${received}.</p>
     <div class="math">${opening} + ${seat.arrived} received = ${available} available</div>
     <p><b>Demand</b> is what your customer asked for this round. ${customer} requested ${seat.incomingOrder} cases. You already owed ${owed} from earlier rounds.</p>
@@ -270,7 +297,14 @@ element('hint').onclick = () => {
   const { recent, target, position, limit, quantity } = planOrder(view)
   const late = view.round + view.leadTime > options.rounds
   const suggestion = late ? 0 : quantity
-  openDialog(options.role === roles.at(-1) ? 'Production hint' : 'Order hint', `
+  openDialog(options.role === roles.at(-1) ? t('Production hint') : t('Order hint'), hr ? `
+    <p>${late ? 'Nove bi gajbe stigle nakon završetka igre. Možeš preskočiti potez.' :
+      `Planer na temelju tvojih podataka predlaže ${quantity ? (options.role === roles.at(-1) ? 'proizvodnju' : 'narudžbu') + ' u količini od <b>' + quantity + '</b>.' : '<b>preskakanje poteza</b>.'}`}</p>
+    <p>Uračunaj naručene gajbe samo jednom, zatim oduzmi dug kupcima.</p>
+    <div class="math">${seat.inventory} na zalihi + ${seat.pending} u dolasku − ${seat.backlog} dug = ${position}</div>
+    <p>Na temelju nedavne potražnje (${recent.join(', ')}) cilj je <b>${cases(target)}</b> za ${view.leadTime} ${unit(view.leadTime, 'round')} i još pola kruga rezerve.</p>
+    <p>${position >= target ? 'Zalihe i naručene gajbe pokrivaju cilj.' : `Do cilja nedostaje ${cases(target - position)}. Planer ograničava količinu na ${limit} kako bi izbjegao nagli skok narudžbi prema dobavljačima.`}</p>
+    <button class="primary" id="use-hint">Postavi količinu na ${suggestion}</button>` : `
     <p>${late ? 'New cases would arrive after the game ends. You can skip this turn.' :
       `Planner would ${quantity ? (options.role === roles.at(-1) ? 'produce' : 'order') + ' <b>' + quantity + '</b> cases' : '<b>skip this round</b>'} using your information.`}</p>
     <p>Count cases already on order once, then subtract what you owe.</p>
@@ -289,7 +323,7 @@ element('hint').onclick = () => {
 function render() {
   const { round, finished, history } = game!.view()
   const seat = history.at(-1)!
-  element('round').innerHTML = `Round ${round} <span>/ ${options.rounds}</span>`
+  element('round').innerHTML = `${t('Round')} ${round} <span>/ ${options.rounds}</span>`
   element('segments').innerHTML = Array.from(
     { length: options.rounds },
     (_, i) => `<b class="${finished || i + 1 < round ? 'done' : i + 1 === round ? 'current' : ''}"></b>`,
@@ -300,14 +334,14 @@ function render() {
   }
   board?.update(options.role, round, seat.arrived, seat.shipped, history.at(-2)?.order)
   element('activity').innerHTML =
-    activity('list', 'Demand', seat.incomingOrder) +
-    activity('incoming', 'Received', seat.arrived) +
-    activity('truck', 'Shipped', seat.shipped)
+    activity('list', t('Demand'), seat.incomingOrder) +
+    activity('incoming', t('Received'), seat.arrived) +
+    activity('truck', t('Shipped'), seat.shipped)
   element('balances').innerHTML =
-    balance('box', 'In stock', seat.inventory) +
-    balance('backlog', 'Backorders', seat.backlog, seat.backlog > 0) +
-    balance('truck', 'Pending', seat.pending) +
-    balance('cost', 'Total cost', money(seat.totalCost))
+    balance('box', t('In stock'), seat.inventory) +
+    balance('backlog', t('Backorders'), seat.backlog, seat.backlog > 0) +
+    balance('truck', t('Pending'), seat.pending) +
+    balance('cost', t('Total cost'), money(seat.totalCost))
   element('balances').classList.toggle(
     'large-values',
     seat.totalCost >= 10000 || seat.pending >= 1000 || seat.inventory >= 1000 || seat.backlog >= 1000,
@@ -319,15 +353,15 @@ function render() {
 function syncStepper() {
   const skip = input.valueAsNumber === 0
   const producing = options.role === roles.at(-1)
-  const action = producing ? 'Start production' : 'Place order'
-  element('submit').innerHTML = (skip ? (producing ? 'Skip production' : 'Skip order') : action) + icon('arrow')
+  const action = producing ? t('Start production') : t('Place order')
+  element('submit').innerHTML = (skip ? (producing ? t('Skip production') : t('Skip order')) : action) + icon('arrow')
   const view = game!.view()
   const delivery = view.round + view.leadTime
   element('eta').textContent = skip
-    ? 'Advance one round without adding cases.'
+    ? t('Advance one round without adding cases.')
     : delivery <= options.rounds
-      ? `Earliest delivery · Round ${delivery}`
-      : 'This order will arrive after the game ends.'
+      ? hr ? `Najranija isporuka · Krug ${delivery}` : `Earliest delivery · Round ${delivery}`
+      : t('This order will arrive after the game ends.')
   element<HTMLButtonElement>('subtract').disabled = input.valueAsNumber <= 0
   element<HTMLButtonElement>('add').disabled = input.valueAsNumber >= 9999
 }
@@ -359,7 +393,7 @@ form.onsubmit = (event) => {
 type Results = ReturnType<SoloGame['results']>
 
 function cases(quantity: number) {
-  return `${quantity.toLocaleString('en-US')} ${quantity === 1 ? 'case' : 'cases'}`
+  return `${quantity.toLocaleString(hr ? 'hr-HR' : 'en-US')} ${unit(quantity, 'case')}`
 }
 
 function showResults(rows: Results) {
@@ -373,7 +407,15 @@ function showResults(rows: Results) {
   )
   element('play').hidden = true
   element('results').hidden = false
-  element('results').innerHTML = `
+  const summary = hr ? `
+    <h2>Igra je završena</h2>
+    <p>Trošak ekipe <b>${money(cost)}</b> · Zaostale narudžbe <b>${cases(backlog)}</b>.</p>
+    <p>${service === null ? 'Tvoja lokacija nije primila narudžbe.' : `Na vrijeme je isporučeno <b>${service} %</b> traženih gajbi.`}
+       Trošak tvoje lokacije (${labels[options.role]}) iznosi <b>${money(end.seats[options.role].totalCost)}</b>.
+       ${end.seats[storefront].backlog ? `Kupci još čekaju isporuku (${labels[storefront]}) · <b>${cases(end.seats[storefront].backlog)}</b>.` : 'Sve su narudžbe kupaca ispunjene.'}</p>
+    <h2>Narudžbe i potražnja kupaca</h2>
+    <p>Najveća količina zatražena za proizvodnju (${labels[producer]}) bila je <b>${peak.seats[producer].order}</b> u ${peak.round}. krugu.
+       Potražnja kupaca u tom krugu iznosila je ${cases(peak.demand)}. Vrati se na ranije krugove i pogledaj kako su se narudžbe mijenjale dok su se još čekale prethodne isporuke.</p>` : `
     <h2>Game complete</h2>
     <p>Team cost <b>${money(cost)}</b> · <b>${cases(backlog)}</b> on backorder.</p>
     <p>${service === null ? 'Your site received no requests.' : `You filled <b>${service}%</b> of requested cases on time.`}
@@ -382,15 +424,16 @@ function showResults(rows: Results) {
     <h2>Orders and customer demand</h2>
     <p>The ${labels[producer].toLowerCase()}’s production requests peaked at <b>${peak.seats[producer].order}</b> in round ${peak.round}.
        Customers requested ${peak.demand} cases that round. Move back through the rounds to see how
-       orders changed while earlier deliveries were still pending.</p>
+       orders changed while earlier deliveries were still pending.</p>`
+  element('results').innerHTML = summary + `
     <div id="legend"></div>
-    <canvas id="chart" aria-label="Cases per round. Use the slider to inspect each round in the table."></canvas>
+    <canvas id="chart" aria-label="${hr ? 'Gajbe po krugu. Klizačem pregledaj svaki krug u tablici.' : 'Cases per round. Use the slider to inspect each round in the table.'}"></canvas>
     <label for="inspect" id="selection"></label>
     <input type="range" min="1" max="${end.round}" value="${peak.round}" id="inspect">
     <div id="ledger"></div>`
   const slider = element<HTMLInputElement>('inspect')
   const series = [
-    { label: 'Customers', color: 'light-dark(#223631, #f8fff8)', values: rows.map((r) => r.demand) },
+    { label: t('Customers'), color: 'light-dark(#223631, #f8fff8)', values: rows.map((r) => r.demand) },
     ...roles.map((role, i) => ({
       label: labels[role],
       color: [
@@ -434,7 +477,7 @@ function showResults(rows: Results) {
       const s = series[index]
       ctx.strokeStyle = getComputedStyle(legend[index]).borderBottomColor
       ctx.lineWidth = 2.5
-      ctx.setLineDash(s.label === 'Customers' ? [5, 4] : [])
+      ctx.setLineDash(index === 0 ? [5, 4] : [])
       ctx.beginPath()
       s.values.forEach((value, i) => {
         if (value !== undefined) ctx.lineTo(x(i + 1), y(value))
@@ -444,13 +487,13 @@ function showResults(rows: Results) {
   }
   function inspect() {
     const row = rows[slider.valueAsNumber - 1]
-    element('selection').textContent = `Round ${row.round} · Customer demand ${row.demand}`
+    element('selection').textContent = hr ? `Krug ${row.round} · Potražnja kupaca ${row.demand}` : `Round ${row.round} · Customer demand ${row.demand}`
     element('ledger').innerHTML = table(
-      ['Role', 'Demand', 'Ordered', 'Pending', 'Received', 'Shipped', 'Stock', 'Backorders', 'Oldest wait', 'Total cost'],
+      [t('Role'), t('Demand'), t('Ordered'), t('Pending'), t('Received'), t('Shipped'), t('Stock'), t('Backorders'), t('Oldest wait'), t('Total cost')],
       roles.map((id) => {
         const s = row.seats[id]
         return [
-          labels[id] + (id === options.role ? ' (you)' : ''),
+          labels[id] + (id === options.role ? ' (' + t('you') + ')' : ''),
           s.incomingOrder,
           s.order ?? '—',
           s.pending,
@@ -458,7 +501,7 @@ function showResults(rows: Results) {
           s.shipped,
           s.inventory,
           s.backlog,
-          s.backlog ? s.oldestWait + (s.oldestWait === 1 ? ' round' : ' rounds') : '—',
+          s.backlog ? s.oldestWait + ' ' + unit(s.oldestWait, 'round') : '—',
           money(s.totalCost),
         ]
       }),

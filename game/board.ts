@@ -1,3 +1,4 @@
+import { message, t } from './i18n.ts'
 import { Application, Sprite, Texture } from 'pixi.js'
 import { drawHarbor, harborPosition, harborSites } from './harbor.ts'
 import { sitesFor, type MapId, type Role } from './engine/scenario.ts'
@@ -399,7 +400,7 @@ function mountMap(host: HTMLElement, canvas: HTMLCanvasElement, { harbor, sites 
   host.replaceChildren(canvas)
   const markers = sites.map(site => {
     const marker = document.createElement('span')
-    marker.textContent = site.name
+    marker.textContent = message(site.name)
     marker.style.cssText = `
       position:absolute; left:${site.x / 12}%; top:${(site.y + (harbor ? 48 : 75)) / 6}%;
       transform:translateX(-50%); padding:.38em .78em; border-radius:.66em;
@@ -419,7 +420,7 @@ function mountMap(host: HTMLElement, canvas: HTMLCanvasElement, { harbor, sites 
     markers.forEach((marker, i) => {
       const current = i === index
       marker.className = current ? 'site active' : 'site'
-      marker.textContent = (current ? '★ ' : '') + sites[i].name
+      marker.textContent = (current ? '★ ' : '') + message(sites[i].name)
     })
   }
   return { select, markers }
@@ -529,7 +530,7 @@ export async function createBoard(host: HTMLElement, mapId: MapId = 'river', act
       const tag = tags[index]
       tag.hidden = !quantity || progress <= 0 || progress >= 1
       if (tag.hidden) return
-      const action = ['shipped', 'received', supplier ? 'ordered' : 'queued'][index]
+      const action = [t('shipped'), t('received'), supplier ? t('ordered') : t('queued')][index]
       tag.textContent = `${quantity} ${action}`
       tag.style.left = Math.max(15, Math.min(85, x / 12)) + '%'
       tag.style.top = Math.max(9, y / 6) + '%'

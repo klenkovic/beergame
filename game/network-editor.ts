@@ -1,3 +1,4 @@
+import { bindTemplate, displayMap, errorText, hr, mapTitle, siteName, t, unit } from './i18n.ts'
 import { builtInMaps } from './engine/maps.ts'
 import './network-editor.css'
 import { cleanNetwork, exampleNetwork, retailDemand, validateNetwork } from './engine/network.ts'
@@ -5,9 +6,9 @@ import type { Kind, Network, Site } from './engine/network-types.ts'
 import { createNetworkMap } from './network-map.ts'
 import { deletePreset, listPresets, savePreset } from './network-presets.ts'
 
-const types: Record<Kind, string> = { brewery: 'Brewery', depot: 'Depot', shop: 'Shop' }
+const types = { brewery: 'Brewery', depot: 'Depot', shop: 'Shop' } as const
 const kinds = Object.keys(types) as Kind[]
-const delayOptions = [1, 2, 3, 4].map(n => `<option value="${n}">${n} round${n === 1 ? '' : 's'}</option>`).join('')
+const delayOptions = () => [1, 2, 3, 4].map(n => `<option value="${n}">${n} ${unit(n, 'round')}</option>`).join('')
 
 function freePosition(sites: Site[], kind: Kind) {
   const preferred = { brewery: 12, depot: 50, shop: 88 }[kind]
@@ -54,7 +55,7 @@ export function editNetwork(
       <div class="ne-grid">
         <div class="ne-work">
           <div class="ne-tools">
-            <div class="ne-add">${kinds.map(k => `<button id="net-add-${k}">+ ${types[k]}</button>`).join('')}</div>
+            <div class="ne-add">${kinds.map(k => `<button id="net-add-${k}"></button>`).join('')}</div>
             <button id="net-connect" aria-pressed="false">
               <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M8 18h1q3 0 3-3V9q0-3 3-3h1"/></svg>
               Connect
@@ -65,7 +66,7 @@ export function editNetwork(
           <form id="net-route" class="card">
             <label>Supplier<select id="net-from" required></select></label>
             <label>Customer<select id="net-to" required></select></label>
-            <label>Shipping<select id="net-delay">${delayOptions}</select></label>
+            <label>Shipping<select id="net-delay"></select></label>
             <button id="net-add-link">Add route</button>
           </form>
           <details class="ne-guide">
@@ -110,13 +111,17 @@ export function editNetwork(
         <button id="net-play" class="primary">Play skirmish →</button>
       </div>
     </div>`
+  const refreshText = bindTemplate(host)
   const el = <T extends HTMLElement = HTMLElement>(key: string) => host.querySelector<T>('#net-' + key)!
   const select = (key: string) => el<HTMLSelectElement>(key)
   const input = (key: string) => el<HTMLInputElement>(key)
   const demand = el<HTMLTextAreaElement>('demand')
   const button = (key: string) => el<HTMLButtonElement>(key)
   const current = () => network.sites.find(s => s.id === selected)!
-  const label = (id: string) => network.sites.find(s => s.id === id)?.name.trim() || 'Unnamed site'
+  const label = (id: string) => {
+    const site = network.sites.find(s => s.id === id)
+    return site && site.name.trim() ? siteName(network, site).trim() : t('Unnamed site')
+  }
 
   function remember() {
     if (undo.length >= 50) undo.shift()
@@ -128,16 +133,17 @@ export function editNetwork(
     let valid = false
     try {
       validateNetwork(network)
-      status.textContent = `${network.sites.length} sites · ${network.links.length} routes · AI runs the other sites.`
+      status.textContent = hr ? `${network.sites.length} ${unit(network.sites.length, 'site')} · ${network.links.length} ${unit(network.links.length, 'route')} · Ostalim lokacijama upravlja računalo.`
+        : `${network.sites.length} sites · ${network.links.length} routes · AI runs the other sites.`
       valid = true
     } catch (reason) {
-      status.textContent = reason instanceof Error ? reason.message : 'Check your network settings.'
+      status.textContent = reason instanceof Error ? errorText(reason.message, network) : t('Check your network settings.')
     }
     status.classList.toggle('ne-warning', !valid)
     button('save').disabled = button('play').disabled = button('export').disabled = !valid
     button('undo').disabled = !undo.length
     el('storage').textContent = valid
-      ? 'Save a preset in this browser to use it in solo and multiplayer skirmishes. Change the name to save a copy.'
+      ? t('Save a preset in this browser to use it in solo and multiplayer skirmishes. Change the name to save a copy.')
       : status.textContent
     el('storage').classList.toggle('ne-warning', !valid)
   }
@@ -150,14 +156,15 @@ export function editNetwork(
   function hint() {
     const tip = el('tip')
     tip.classList.toggle('ne-warning', !!feedback)
-    tip.textContent = feedback || (linking
-      ? source ? `Select a customer for ${label(source)}.` : 'Select a supplier, then its customer.'
-      : 'Drag sites to move them. Select a site or route to edit it. Arrows show beer deliveries.')
+    let instruction = t('Drag sites to move them. Select a site or route to edit it. Arrows show beer deliveries.')
+    if (linking) instruction = t('Select a supplier, then its customer.')
+    if (linking && source) instruction = hr ? `Odaberi kupca za lokaciju „${label(source)}”.` : `Select a customer for ${label(source)}.`
+    tip.textContent = feedback || instruction
     button('connect').setAttribute('aria-pressed', String(linking))
   }
 
   function draw() {
-    createNetworkMap(el('map'), network, {
+    createNetworkMap(el('map'), displayMap(network), {
       selected, linking,
       onMove(id, x, y) {
         remember()
@@ -171,7 +178,7 @@ export function editNetwork(
         selected = id
         feedback = ''
         if (linking) {
-          if (current().kind === 'shop') feedback = 'Select a brewery or depot to supply a customer.'
+          if (current().kind === 'shop') feedback = t('Select a brewery or depot to supply a customer.')
           else source = id
         }
         render()
@@ -206,9 +213,9 @@ export function editNetwork(
       seen.add(id)
       return network.links.some(link => link.from === id && reachesSource(link.to))
     }
-    if (!target || target.kind === 'brewery') return 'Choose a depot or shop to receive deliveries.'
-    if (network.links.some(link => link.from === from && link.to === to)) return 'That route already exists. Select the route to edit its delay.'
-    if (reachesSource(to)) return 'That would create a loop. Choose a different customer.'
+    if (!target || target.kind === 'brewery') return t('Choose a depot or shop to receive deliveries.')
+    if (network.links.some(link => link.from === from && link.to === to)) return t('That route already exists. Select the route to edit its delay.')
+    if (reachesSource(to)) return t('That would create a loop. Choose a different customer.')
     return ''
   }
 
@@ -228,12 +235,12 @@ export function editNetwork(
       const row = document.createElement('div')
       const title = document.createElement('span')
       const incoming = link.to === selected
-      title.textContent = incoming ? 'From ' + label(link.from) : 'To ' + label(link.to)
+      title.textContent = incoming ? t('From ') + label(link.from) : t('To ') + label(link.to)
       const delay = document.createElement('select')
       delay.id = 'net-link-' + index
-      delay.innerHTML = delayOptions
+      delay.innerHTML = delayOptions()
       delay.value = String(link.delay)
-      delay.setAttribute('aria-label', 'Shipping delay · ' + title.textContent)
+      delay.setAttribute('aria-label', t('Shipping delay · ') + title.textContent)
       delay.onchange = () => {
         remember()
         link.delay = Number(delay.value)
@@ -241,7 +248,7 @@ export function editNetwork(
         persist()
       }
       const remove = document.createElement('button')
-      remove.setAttribute('aria-label', 'Remove route · ' + title.textContent)
+      remove.setAttribute('aria-label', t('Remove route · ') + title.textContent)
       remove.textContent = '×'
       remove.onclick = () => {
         remember()
@@ -252,7 +259,7 @@ export function editNetwork(
       rows.push(row)
     })
     el('links').replaceChildren(...rows)
-    if (!rows.length) el('links').textContent = 'No routes yet. Use Connect to add one.'
+    if (!rows.length) el('links').textContent = t('No routes yet. Use Connect to add one.')
   }
 
   function customers() {
@@ -261,7 +268,7 @@ export function editNetwork(
     const preferred = current().kind === 'shop' ? selected : field.value
     const available = network.sites.filter(s => from && !invalidRoute(from, s.id))
     field.replaceChildren(...available.map(s => new Option(label(s.id), s.id, false, preferred === s.id)))
-    if (!available.length) field.add(new Option('None left', ''))
+    if (!available.length) field.add(new Option(t('None left'), ''))
     field.disabled = button('add-link').disabled = !available.length
   }
 
@@ -270,7 +277,7 @@ export function editNetwork(
       const field = select(key)
       const preferred = key === 'role' ? role : selected
       field.replaceChildren(...network.sites.map(s => new Option(
-        label(s.id) + (key === 'site' ? ' · ' + types[s.kind] : ''), s.id, false, preferred === s.id,
+        label(s.id) + (key === 'site' ? ' · ' + t(types[s.kind]) : ''), s.id, false, preferred === s.id,
       )))
     }
     const suppliers = network.sites.filter(s => s.kind !== 'shop')
@@ -295,20 +302,21 @@ export function editNetwork(
     const trial = input('trial')
     const count = Math.min(network.rounds, 5)
     if (!trial.validity.valid || !input('price').validity.valid || !input('rounds').validity.valid || !site.demand.length) {
-      el('forecast').textContent = 'Set the round count, demand and both prices to try a sale price.'
+      el('forecast').textContent = t('Set the round count, demand and both prices to try a sale price.')
       return
     }
     const values = Array.from({ length: count }, (_, i) => retailDemand(site, i + 1, trial.valueAsNumber))
-    el('forecast').textContent = `At $${trial.value}, customers would request ${values.join(', ')} cases over the first ${count} rounds.`
+    el('forecast').textContent = hr ? `Pri cijeni od ${trial.value} $ potražnja po krugovima od 1. do ${count}. iznosila bi (u gajbama) ${values.join(', ')}.`
+      : `At $${trial.value}, customers would request ${values.join(', ')} cases over the first ${count} rounds.`
   }
   input('trial').oninput = forecast
 
   function render() {
     lists()
-    input('name').value = network.name
+    input('name').value = mapTitle(network.name)
     input('rounds').value = String(network.rounds)
     const site = current()
-    input('site-name').value = site.name
+    input('site-name').value = siteName(network, site)
     input('price').value = String(site.price)
     demand.value = site.demand.join(', ')
     el('shop').hidden = site.kind !== 'shop'
@@ -327,10 +335,10 @@ export function editNetwork(
     button('add-' + kind).onclick = () => {
       remember()
       let n = 1
-      while (network.sites.some(s => s.id === 's' + n || s.name === types[kind] + ' ' + n)) n++
+      while (network.sites.some(s => s.id === 's' + n || s.name === t(types[kind]) + ' ' + n)) n++
       selected = 's' + n
       const { x, y } = freePosition(network.sites, kind)
-      network.sites.push({ id: selected, name: types[kind] + ' ' + n, kind, x, y,
+      network.sites.push({ id: selected, name: t(types[kind]) + ' ' + n, kind, x, y,
         price: { brewery: 4, depot: 7, shop: 10 }[kind], demand: kind === 'shop' ? [4, 4, 8, 8] : [] })
       changed()
     }
@@ -360,8 +368,8 @@ export function editNetwork(
   const presets = select('presets')
   function refreshLibrary(name = '') {
     const maps = listPresets()
-    presets.replaceChildren(...maps.map(m => new Option(m.name, m.name, false, m.name === name)))
-    if (!maps.length) presets.add(new Option('No saved maps', ''))
+    presets.replaceChildren(...maps.map(m => new Option(mapTitle(m.name), m.name, false, m.name === name)))
+    if (!maps.length) presets.add(new Option(t('No saved maps'), ''))
     presets.disabled = button('load').disabled = button('delete').disabled = !maps.length
   }
   refreshLibrary(network.name)
@@ -369,36 +377,36 @@ export function editNetwork(
     const name = network.name.trim()
     try {
       if (!savePreset(network)) {
-        if (!window.confirm(`Replace the saved preset “${name}”? Change the map name to keep both.`)) return
+        if (!window.confirm(hr ? `Zamijeniti spremljenu kartu „${mapTitle(network.name)}”? Za čuvanje obje karte promijeni naziv.` : `Replace the saved preset “${name}”? Change the map name to keep both.`)) return
         savePreset(network, true)
       }
       refreshLibrary(name)
       el('storage').classList.remove('ne-warning')
-      el('storage').textContent = `Saved “${name}”. Choose it in Skirmish or when hosting a multiplayer room.`
+      el('storage').textContent = hr ? `Karta „${mapTitle(network.name)}” je spremljena. Odaberi je u pojedinačnoj igri ili pri otvaranju sobe.` : `Saved “${name}”. Choose it in Skirmish or when hosting a multiplayer room.`
     } catch {
       el('storage').classList.add('ne-warning')
-      el('storage').textContent = 'Could not save this map in your browser. Export a file to keep a copy.'
+      el('storage').textContent = t('Could not save this map in your browser. Export a file to keep a copy.')
     }
   }
   button('load').onclick = () => {
     const map = listPresets().find(m => m.name === presets.value)
     if (!map) {
       refreshLibrary()
-      el('storage').textContent = 'This map is no longer available. Your draft is unchanged.'
+      el('storage').textContent = t('This map is no longer available. Your draft is unchanged.')
       return
     }
     loadDesign(map)
-    el('storage').textContent = `Loaded “${map.name}”. Undo restores your previous draft.`
+    el('storage').textContent = hr ? `Učitana je karta „${mapTitle(map.name)}”. Gumb Poništi vraća prethodni nacrt.` : `Loaded “${map.name}”. Undo restores your previous draft.`
   }
   button('delete').onclick = () => {
     const name = presets.value
-    if (!window.confirm(`Delete “${name}” from saved maps? Your draft and active games will be kept.`)) return
+    if (!window.confirm(hr ? `Izbrisati kartu „${presets.selectedOptions[0].text}”? Nacrt i igre u tijeku ostaju sačuvani.` : `Delete “${name}” from saved maps? Your draft and active games will be kept.`)) return
     try {
       deletePreset(name)
       refreshLibrary()
-      el('storage').textContent = `Deleted “${name}”. Your draft is unchanged.`
+      el('storage').textContent = hr ? 'Karta je izbrisana. Nacrt ostaje nepromijenjen.' : `Deleted “${name}”. Your draft is unchanged.`
     } catch {
-      el('storage').textContent = 'Could not delete the map. Check browser storage permissions.'
+      el('storage').textContent = t('Could not delete the map. Check browser storage permissions.')
     }
   }
   button('export').onclick = () => {
@@ -409,6 +417,7 @@ export function editNetwork(
     anchor.click()
     window.setTimeout(() => URL.revokeObjectURL(anchor.href), 1000)
   }
+  let fileError = ''
   button('import').onclick = () => input('file').click()
   input('file').onchange = async () => {
     const field = input('file')
@@ -416,20 +425,30 @@ export function editNetwork(
     if (!file) return
     field.value = ''
     const warning = el('file-error')
-    warning.textContent = ''
+    fileError = warning.textContent = ''
     try {
       if (file.size > 64 * 1024) throw new Error('Choose a network JSON file up to 64 KB.')
       const data: Network = JSON.parse(await file.text())
       if (!host.contains(field)) return
       loadDesign(cleanNetwork(data))
     } catch (reason) {
-      warning.textContent = reason instanceof Error && reason.constructor === Error
+      fileError = reason instanceof Error && reason.constructor === Error
         ? reason.message : 'Cannot read this file. Choose an exported network JSON file.'
+      warning.textContent = errorText(fileError)
     }
   }
   const builtIns = builtInMaps()
   const restore = select('restore')
-  for (const [id, design] of builtIns) restore.add(new Option(design.name, id))
+  function translateTools() {
+    for (const kind of kinds) button('add-' + kind).textContent = '+ ' + t(types[kind])
+    while (restore.length > 1) restore.remove(1)
+    for (const [id, design] of builtIns) restore.add(new Option(mapTitle(design.name), id))
+    const delay = select('delay')
+    const value = delay.value || '1'
+    delay.innerHTML = delayOptions()
+    delay.value = value
+  }
+  translateTools()
   restore.onchange = () => {
     const design = builtIns.get(restore.value)
     if (design) loadDesign(structuredClone(design))
@@ -486,4 +505,23 @@ export function editNetwork(
   }
   button('play').onclick = () => play(structuredClone(network), role)
   render()
+  return () => {
+    refreshText()
+    translateTools()
+    refreshLibrary(presets.value)
+    feedback = ''
+    input('name').value = mapTitle(network.name)
+    input('site-name').value = siteName(network, current())
+    el('file-error').textContent = errorText(fileError)
+    const from = select('from').value
+    const to = select('to').value
+    lists()
+    select('from').value = from
+    customers()
+    select('to').value = to
+    routes()
+    draw()
+    forecast()
+    check()
+  }
 }

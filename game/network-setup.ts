@@ -1,3 +1,4 @@
+import { displayMap, errorText, hr, mapTitle, strategyName, t, unit } from './i18n.ts'
 import { activeNetwork, cleanNetwork, defaultRules, routeProblem, singleChain, strategies } from './engine/network.ts'
 import { builtInMaps } from './engine/maps.ts'
 import type { Network, Strategy } from './engine/network-types.ts'
@@ -17,12 +18,12 @@ export function networkSetup(map: HTMLSelectElement, role: HTMLSelectElement, ho
     list.label = title
     for (const [key, network] of maps) {
       designs.set(key, network)
-      list.append(new Option(network.name + ' · ' + network.sites.length + ' sites', key))
+      list.append(new Option(mapTitle(network.name) + ' · ' + network.sites.length + ' ' + unit(network.sites.length, 'site'), key))
     }
     map.append(list)
   }
-  group('Built-in maps', designs)
-  group('Saved maps', new Map(listPresets().map((n, i) => ['network-' + (i + 1), n])))
+  group(t('Built-in maps'), designs)
+  group(t('Saved maps'), new Map(listPresets().map((n, i) => ['network-' + (i + 1), n])))
   let network: Network | undefined
   const closed = new Set<string>()
   const seat = () => role.value === 'director' ? '' : role.value.replace(/^site:/, '')
@@ -37,7 +38,7 @@ export function networkSetup(map: HTMLSelectElement, role: HTMLSelectElement, ho
     if (solo) {
       for (const [index, site] of network.sites.entries()) {
         const active = board.sites.find(s => s.id === site.id)
-        const job = !active ? 'closed' : board.sites.length === 1 ? 'brewery and shop' : active.kind
+        const job = !active ? (hr ? 'zatvoreno' : 'closed') : board.sites.length === 1 ? t('brewery and shop') : t(active.kind)
         role.options[index].text = site.name + ' · ' + job
       }
       for (const box of host.querySelectorAll<HTMLInputElement>('[type=checkbox]')) {
@@ -47,11 +48,11 @@ export function networkSetup(map: HTMLSelectElement, role: HTMLSelectElement, ho
       for (const input of host.querySelectorAll<HTMLInputElement>('[data-shop]')) {
         const shop = singleChain(network) ? board.sites.find(s => s.kind === 'shop') : board.sites.find(s => s.id === input.dataset.shop)
         input.parentElement!.hidden = input.disabled = !shop
-        if (shop) input.parentElement!.firstChild!.textContent = shop.name + ' · at $' + shop.price + ' per case'
+        if (shop) input.parentElement!.firstChild!.textContent = shop.name + (hr ? ` · ${shop.price} $ po gajbi` : ` · at $${shop.price} per case`)
       }
-      const problem = routeProblem(board)
+      const problem = errorText(routeProblem(board))
       role.setCustomValidity(problem)
-      host.querySelector('.preset-slots summary')!.textContent = 'Active sites · ' + board.sites.length + ' of ' + network.sites.length
+      host.querySelector('.preset-slots summary')!.textContent = (hr ? 'Aktivne lokacije · ' : 'Active sites · ') + board.sites.length + (hr ? ' od ' : ' of ') + network.sites.length
       host.querySelector('[role=status]')!.textContent = problem
     }
     createNetworkMap(host.querySelector<HTMLElement>('.preset-preview')!, board, {
@@ -65,39 +66,40 @@ export function networkSetup(map: HTMLSelectElement, role: HTMLSelectElement, ho
   function load() {
     closed.clear()
     role.setCustomValidity('')
-    network = designs.get(map.value)
+    const design = designs.get(map.value)
+    network = design && displayMap(design)
     host.hidden = host.disabled = !network
     host.replaceChildren()
     if (!network) return false
     const rounds = network.rounds
     const initial = singleChain(network)?.[0].id ?? network.sites.find(s => s.kind === 'depot')?.id ?? network.sites[0].id
-    role.replaceChildren(...network.sites.map(s => new Option(s.name + ' · ' + s.kind, siteOption(s.id), false, initial === s.id)))
+    role.replaceChildren(...network.sites.map(s => new Option(s.name + ' · ' + t(s.kind), siteOption(s.id), false, initial === s.id)))
     host.innerHTML = `
       <div class="preset-map">
         <div class="preset-preview"></div>
-        <p>Click a site to play it. Arrows show shipping time in rounds. Orders take one extra round.</p>
-        <details class="skirmish-rules"><summary>Stock, costs and AI</summary>
-          <label>Computer players<select class="bot-strategy"></select></label>
+        <p>${t('Click a site to play it. Arrows show shipping time in rounds. Orders take one extra round.')}</p>
+        <details class="skirmish-rules"><summary>${t('Stock, costs and AI')}</summary>
+          <label>${t('Computer players')}<select class="bot-strategy"></select></label>
           <p class="strategy-info"></p>
           <div class="rates">
-            <label>Initial stock<input data-rate="inventory" type="number" min="0" max="9999" required></label>
-            <label>Stock cost ($)<input data-rate="holding" type="number" min="0" max="9999" required></label>
-            <label>Backorder ($)<input data-rate="penalty" type="number" min="0" max="9999" required></label>
+            <label>${t('Initial stock')}<input data-rate="inventory" type="number" min="0" max="9999" required></label>
+            <label>${t('Stock cost ($)')}<input data-rate="holding" type="number" min="0" max="9999" required></label>
+            <label>${t('Backorder ($)')}<input data-rate="penalty" type="number" min="0" max="9999" required></label>
           </div>
-          <p>Costs apply per case at the end of each round.</p>
+          <p>${t('Costs apply per case at the end of each round.')}</p>
         </details>
       </div>
       <div class="preset-rules">
-      <label>Game length (2–100 rounds)<input class="preset-rounds" type="number" min="2" max="100" required></label>
-      <div class="preset-header"><b>Shop demand</b><button type="button" class="preset-reset">Reset defaults</button></div>
-      <p>Enter 1–100 values per shop, separated by commas. Patterns repeat. Higher retail prices reduce demand. Changes apply only to this game.</p></div>`
+      <label>${t('Game length (2–100 rounds)')}<input class="preset-rounds" type="number" min="2" max="100" required></label>
+      <div class="preset-header"><b>${t('Shop demand')}</b><button type="button" class="preset-reset">${t('Reset defaults')}</button></div>
+      <p>${t('Enter 1–100 values per shop, separated by commas. Patterns repeat. Higher retail prices reduce demand. Changes apply only to this game.')}</p></div>`
     if (solo) {
       const section = document.createElement('details')
       section.className = 'preset-slots'
       section.innerHTML = '<summary></summary><p></p><div></div>'
       section.querySelector('p')!.textContent = singleChain(network)
-        ? 'Neighbors trade directly across closed sites. The endpoints handle brewing and retail.'
-        : 'Closing a site removes its routes. Keep a complete path for every site.'
+        ? t('Neighbors trade directly across closed sites. The endpoints handle brewing and retail.')
+        : t('Closing a site removes its routes. Keep a complete path for every site.')
       for (const site of network.sites) {
         const label = document.createElement('label')
         const box = document.createElement('input')
@@ -118,12 +120,12 @@ export function networkSetup(map: HTMLSelectElement, role: HTMLSelectElement, ho
     const defaults = network.rules ?? defaultRules
     const strategy = host.querySelector<HTMLSelectElement>('.bot-strategy')!
     const descriptions = {
-      Market: 'Replace demand and skip deliveries due after the last round.',
-      Echo: 'Order the same quantity customers requested this round.',
-      Overreact: 'Add the full backlog to this round’s demand.',
-      Planner: 'Estimate demand during resupply, accounting for stock, pending orders and backlog.',
+      Market: t('Replace demand and skip deliveries due after the last round.'),
+      Echo: t('Order the same quantity customers requested this round.'),
+      Overreact: t('Add the full backlog to this round’s demand.'),
+      Planner: t('Estimate demand during resupply, accounting for stock, pending orders and backlog.'),
     }
-    strategy.replaceChildren(...strategies.map(s => new Option(s, s)))
+    strategy.replaceChildren(...strategies.map(s => new Option(strategyName(s), s)))
     function explain() {
       host.querySelector('.strategy-info')!.textContent = descriptions[strategy.value as Strategy]
     }
@@ -134,7 +136,7 @@ export function networkSetup(map: HTMLSelectElement, role: HTMLSelectElement, ho
     const rules = host.querySelector('.preset-rules')!
     const fields = network.sites.filter(s => s.kind === 'shop').map(shop => {
       const label = document.createElement('label')
-      label.textContent = shop.name + ' · at $' + shop.price + ' per case'
+      label.textContent = shop.name + (hr ? ` · ${shop.price} $ po gajbi` : ` · at $${shop.price} per case`)
       const input = document.createElement('input')
       input.required = true
       input.maxLength = 600
@@ -142,7 +144,7 @@ export function networkSetup(map: HTMLSelectElement, role: HTMLSelectElement, ho
       input.oninput = () => {
         const parts = input.value.split(',').map(p => p.trim())
         const valid = parts.length <= 100 && parts.every(p => /^\d{1,3}$/.test(p))
-        input.setCustomValidity(valid ? '' : 'Enter 1–100 whole numbers from 0 to 999, separated by commas.')
+        input.setCustomValidity(valid ? '' : t('Enter 1–100 whole numbers from 0 to 999, separated by commas.'))
       }
       label.append(input)
       rules.append(label)
@@ -179,8 +181,8 @@ export function networkSetup(map: HTMLSelectElement, role: HTMLSelectElement, ho
   }
   role.addEventListener('change', preview)
   function read() {
-    if (!network) throw new Error('Choose a map.')
-    const game = cleanNetwork(network)
+    if (!network) throw new Error(t('Choose a map.'))
+    const game = cleanNetwork(designs.get(map.value)!)
     const rate = (name: string) => host.querySelector<HTMLInputElement>(`[data-rate="${name}"]`)!.valueAsNumber
     game.rules = {
       inventory: rate('inventory'), holding: rate('holding'), penalty: rate('penalty'),

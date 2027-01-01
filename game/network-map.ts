@@ -1,3 +1,4 @@
+import { cash, hr, t, unit } from './i18n.ts'
 import { terrainImage } from './board.ts'
 import './network-map.css'
 import type { Kind, Network, Site } from './engine/network-types.ts'
@@ -157,7 +158,7 @@ function action(group: SVGGElement, label: string, run?: () => void) {
 export function createNetworkMap(host: HTMLElement, network: Network, options: MapOptions) {
   const scroll = document.createElement('div')
   scroll.className = 'chain-scroll'
-  const board = svg('svg', { viewBox: '0 0 740 455', class: 'chain-canvas', role: 'group', 'aria-label': 'Routes from suppliers to customers. Numbers show shipping rounds.' })
+  const board = svg('svg', { viewBox: '0 0 740 455', class: 'chain-canvas', role: 'group', 'aria-label': t('Routes from suppliers to customers. Numbers show shipping rounds.') })
   if (!options.onMove) {
     board.append(svg('image', {
       href: terrainImage(network.terrain ?? 'river'), class: 'chain-terrain',
@@ -177,7 +178,8 @@ export function createNetworkMap(host: HTMLElement, network: Network, options: M
     const source = network.sites.find(s => s.id === from)
     const target = network.sites.find(s => s.id === to)
     if (!source || !target) return
-    const text = source.name + ' to ' + target.name + ', ' + delay + (delay === 1 ? ' shipping round' : ' shipping rounds')
+    const text = hr ? `${source.name} → ${target.name}, dostava za ${delay} ${unit(delay, 'round')}`
+      : source.name + ' to ' + target.name + ', ' + delay + (delay === 1 ? ' shipping round' : ' shipping rounds')
     action(group, text, options.onLink && (() => options.onLink!(index)))
     const title = svg('title')
     title.textContent = text
@@ -189,7 +191,7 @@ export function createNetworkMap(host: HTMLElement, network: Network, options: M
     paths.append(group)
     label.append(svg('rect', { x: -18, y: -11, width: 36, height: 22, rx: 10 }))
     const time = svg('text', { y: 4.5 })
-    time.textContent = delay + 'r'
+    time.textContent = delay + (hr ? ' kr.' : 'r')
     label.append(time)
     if (options.onLink) {
       label.classList.add('editable')
@@ -212,7 +214,7 @@ export function createNetworkMap(host: HTMLElement, network: Network, options: M
       group.append(cargo)
       // Keep shipment quantities visible after the animation finishes.
       const count = svg('text', { y: -17, class: 'chain-count' })
-      count.textContent = shipped + (to === options.selected ? ' received' : ' sent')
+      count.textContent = shipped + (to === options.selected ? ' ' + t('received') : hr ? ' poslano' : ' sent')
       label.append(count)
     }
     return (occupied: Point[]) => {
@@ -252,11 +254,11 @@ export function createNetworkMap(host: HTMLElement, network: Network, options: M
       <rect x="17" y="-46" width="39" height="21" rx="9" class="chain-tag"/>
       <text x="36.5" y="-31" class="chain-price"></text>
       <text y="41" class="chain-name"></text>`
-    group.querySelector('.chain-price')!.textContent = '$' + price
+    group.querySelector('.chain-price')!.textContent = cash(price)
     const name = group.querySelector('.chain-name')!
-    name.textContent = site.name.length > 15 ? site.name.slice(0, 14) + '…' : site.name
+    name.textContent = site.name.length > 17 ? site.name.slice(0, 16) + '…' : site.name
     const title = svg('title')
-    title.textContent = site.name + ' · ' + site.kind + ' · $' + price + ' per case'
+    title.textContent = site.name + ' · ' + t(site.kind) + (hr ? ` · ${price} $ po gajbi` : ` · $${price} per case`)
     group.prepend(title)
     board.append(group)
     if ((name as SVGTextElement).getComputedTextLength() > 112) {
@@ -276,7 +278,7 @@ export function createNetworkMap(host: HTMLElement, network: Network, options: M
     if (site.id === focus) group.focus({ preventScroll: true })
     const move = options.onMove
     if (!move || options.linking) continue
-    group.setAttribute('aria-description', 'Use arrow keys to move this site.')
+    group.setAttribute('aria-description', t('Use arrow keys to move this site.'))
     group.addEventListener('keydown', event => {
       const dx = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft')
       const dy = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp')

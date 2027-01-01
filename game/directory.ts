@@ -1,3 +1,4 @@
+import { hr, mapTitle, t, unit } from './i18n.ts'
 import { mapNames } from './engine/scenario.ts'
 import type { RoomListing } from './protocol.ts'
 
@@ -7,19 +8,19 @@ function entry(room: RoomListing, select: (code: string) => void) {
   button.className = 'room-entry'
   const { invite, playing, open, players } = room
   const title = document.createElement('b')
-  title.textContent = invite ? invite.host + '’s room' : 'Private room'
+  title.textContent = invite ? hr ? 'Soba · ' + invite.host : invite.host + '’s room' : t('Private room')
   const description = document.createElement('span')
-  const titleMap = room.map === 'network' ? room.networkName ?? 'Private map' : mapNames[room.map]
-  description.textContent = [titleMap, room.rounds + ' rounds', players + (players === 1 ? ' player' : ' players')].join(' · ')
+  const titleMap = room.map === 'network' ? mapTitle(room.networkName ?? t('Private map')) : t(mapNames[room.map])
+  description.textContent = [titleMap, room.rounds + ' ' + unit(room.rounds, 'round'), players + ' ' + unit(players, 'player')].join(' · ')
   const state = document.createElement('strong')
-  const status = playing ? 'In progress' : open ? open + ' open' : 'Full'
+  const status = playing ? t('In progress') : open ? hr ? 'Slobodno · ' + open : open + ' open' : t('Full')
   if (invite) {
-    state.textContent = open ? status + ' →' : status + ' · Watch'
+    state.textContent = open ? status + ' →' : status + t(' · Watch')
     button.onclick = () => select(invite.code)
   } else {
     button.disabled = true
     state.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>'
-    state.append('Locked')
+    state.append(t('Locked'))
     description.append(' · ' + status)
   }
   button.append(title, description, state)
@@ -37,15 +38,15 @@ export function browseRooms(panel: HTMLElement, select: (code: string) => void) 
       if (current !== socket) return
       const rooms: RoomListing[] = JSON.parse(event.data)
       panel.replaceChildren(...rooms.map(room => entry(room, select)))
-      if (!rooms.length) panel.textContent = 'No rooms yet. Host a game to get started.'
+      if (!rooms.length) panel.textContent = t('No rooms yet. Host a game to get started.')
     }
     current.onclose = () => {
       if (current !== socket) return
-      panel.textContent = 'Room list unavailable. Reconnecting…'
+      panel.textContent = t('Room list unavailable. Reconnecting…')
       timer = window.setTimeout(connect, 3000)
     }
   }
-  panel.textContent = 'Looking for rooms…'
+  panel.textContent = t('Looking for rooms…')
   connect()
   return () => {
     clearTimeout(timer)

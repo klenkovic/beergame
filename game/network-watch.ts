@@ -1,12 +1,12 @@
+import { cash, controllerName, displayMap, hr, t } from './i18n.ts'
 import './network-watch.css'
 import type { Account, Network } from './engine/network-types.ts'
 import type { LiveCommand, RoomState } from './protocol.ts'
 import { createNetworkMap } from './network-map.ts'
 import { watchPanel, watchRenderer } from './watch.ts'
 
-const headings = ['Price', 'Next price', 'Demand', 'Ordered', 'Stock', 'Backorders', 'Pending', 'Received',
-  'Shipped', 'Revenue', 'Supply cost', 'Operating cost', 'Profit', 'Total profit']
-const cash = (n: number) => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US')
+const headings = () => [t('Price'), t('Next price'), t('Demand'), t('Ordered'), t('Stock'), t('Backorders'), t('Pending'), t('Received'),
+  t('Shipped'), t('Revenue'), t('Supply cost'), t('Operating cost'), t('Profit'), t('Total profit')]
 const ordered = (account: Account) => account.orders && Object.values(account.orders).reduce((a, b) => a + b, 0)
 const retail = (row: Record<string, Account>) =>
   Object.values(row).reduce((total, a) => total + (a.buyers.customers?.demand ?? 0), 0)
@@ -16,9 +16,9 @@ function ledgerRow(room: RoomState, id: string, a: Account, title: string) {
   const who = tr.insertCell()
   who.textContent = title
   const name = document.createElement('span')
-  name.textContent = room.controllers?.[a.round - 1]?.[id] ?? ''
+  name.textContent = controllerName(room, a.round, id)
   who.append(name)
-  const pending = a.round === room.settings.rounds ? '—' : 'Waiting'
+  const pending = a.round === room.settings.rounds ? '—' : t('Waiting')
   const values = [cash(a.price), a.nextPrice === undefined ? pending : cash(a.nextPrice), a.demand, ordered(a) ?? pending,
     a.stock, a.backlog, a.pending, a.received, a.shipped, cash(a.revenue), cash(a.purchases),
     cash(a.operating), cash(a.profit), cash(a.totalProfit)]
@@ -35,12 +35,12 @@ function routeRow(name: string, ...cases: (number | string)[]) {
 }
 
 function dashboard(host: HTMLElement, send: (action: LiveCommand) => void, initial: RoomState) {
-  const { el, round, site, update, chart } = watchPanel(host, send, initial, headings)
+  const { el, round, site, update, chart } = watchPanel(host, send, initial, headings())
   el('watch-totals').innerHTML = `
-    <div><dt>Retail demand</dt><dd></dd></div>
-    <div><dt>Total stock</dt><dd></dd></div>
-    <div><dt>Backorders</dt><dd></dd></div>
-    <div><dt>Team profit to date</dt><dd></dd></div>`
+    <div><dt>${t('Retail demand')}</dt><dd></dd></div>
+    <div><dt>${t('Total stock')}</dt><dd></dd></div>
+    <div><dt>${t('Backorders')}</dt><dd></dd></div>
+    <div><dt>${t('Team profit to date')}</dt><dd></dd></div>`
   const totals = el('watch-totals').querySelectorAll('dd')
   const detail = document.createElement('div')
   detail.id = 'watch-routes'
@@ -49,33 +49,33 @@ function dashboard(host: HTMLElement, send: (action: LiveCommand) => void, initi
     <div>
       <b id="watch-route-title"></b>
       <div class="scroller" tabindex="0">
-        <table aria-label="Purchases and production">
-          <thead><tr><th>Supplier</th><th>Ordered</th><th>Received</th><th>Pending</th></tr></thead>
+        <table aria-label="${t('Purchases and production')}">
+          <thead><tr><th>${t('Supplier')}</th><th>${t('Ordered')}</th><th>${t('Received')}</th><th>${t('Pending')}</th></tr></thead>
           <tbody id="watch-suppliers"></tbody>
         </table>
       </div>
       <div class="scroller" tabindex="0">
-        <table aria-label="Sales">
-          <thead><tr><th>Customer</th><th>Demand</th><th>Shipped</th><th>Still owed</th></tr></thead>
+        <table aria-label="${t('Sales')}">
+          <thead><tr><th>${t('Customer')}</th><th>${t('Demand')}</th><th>${t('Shipped')}</th><th>${t('Still owed')}</th></tr></thead>
           <tbody id="watch-buyers"></tbody>
         </table>
       </div>
-      <p>Choose a site on the map to inspect its trades and history. Each arrow shows shipping time.
-        Orders take one extra round to reach the supplier.</p>
+      <p>${hr ? 'Odaberi lokaciju na karti za pregled trgovanja i povijesti. Strelice pokazuju trajanje dostave. Narudžbi treba još jedan krug da stigne do dobavljača.'
+        : 'Choose a site on the map to inspect its trades and history. Each arrow shows shipping time. Orders take one extra round to reach the supplier.'}</p>
     </div>`
   el('watch-key').before(detail)
-  el('watch-key').firstElementChild!.textContent = 'All shops’ demand'
+  el('watch-key').firstElementChild!.textContent = t('All shops’ demand')
   let room = initial
   let mapKey = ''
 
   function showTrades(board: Network, row: Record<string, Account>) {
-    const name = (id: string) => board.sites.find(s => s.id === id)?.name ?? 'Local customers'
+    const name = (id: string) => board.sites.find(s => s.id === id)?.name ?? t('Local customers')
     const id = site.value
     const a = row[id]
-    el('watch-route-title').textContent = name(id) + ' · Round ' + a.round
-    const empty = a.round === board.rounds ? '—' : 'Waiting'
+    el('watch-route-title').textContent = name(id) + ' · ' + t('Round') + ' ' + a.round
+    const empty = a.round === board.rounds ? '—' : t('Waiting')
     el('watch-suppliers').replaceChildren(...Object.entries(a.suppliers).map(([from, supplier]) =>
-      routeRow(from === id ? 'Production' : name(from), a.orders?.[from] ?? empty, supplier.received, supplier.pending)))
+      routeRow(from === id ? t('Production') : name(from), a.orders?.[from] ?? empty, supplier.received, supplier.pending)))
     el('watch-buyers').replaceChildren(...Object.entries(a.buyers).map(([to, buyer]) =>
       routeRow(name(to), buyer.demand, buyer.shipped, buyer.backlog)))
 
@@ -100,7 +100,7 @@ function dashboard(host: HTMLElement, send: (action: LiveCommand) => void, initi
   function show() {
     const rows = room.networkLedger
     if (!rows?.length || room.settings.map !== 'network') return
-    const board = room.settings.network
+    const board = displayMap(room.settings.network)
     if (!site.options.length) {
       for (const s of board.sites) site.add(new Option(s.name, s.id))
     }

@@ -77,6 +77,7 @@ export interface RoomState {
   pending?: boolean
   ledger?: Round<Role>[]
   controllers?: Partial<Record<string, string>>[]
+  botFrom?: Partial<Record<string, number>>
   overrides?: Record<number, number>
   you?: string
   token?: string

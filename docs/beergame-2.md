@@ -16,6 +16,12 @@ Observers and one director can follow all active sites, including locked decisio
 
 The browser keeps one resumable solo game across all maps and missions. This change discards previous match saves, mission progress and room tokens. Saved designs and drafts remain available. Hosted rooms receive validated copies of the map and return public settings without the demand schedules.
 
+## Language decision
+
+Players can switch between English and Croatian using the flags beside the theme control. The first visit uses the first supported browser language, with English as the fallback. An explicit choice is stored in this browser under `beergame-language`. If storage is blocked, the choice lasts for the current page.
+
+Language belongs to each player. Changing it keeps the current round, unsent quantities, editor history and room connection. Saves and room messages keep their existing map names, role IDs, strategies and dollar amounts. The client translates built-in labels for display. Approved viewers receive the first round a computer took over each site so they can distinguish strategy labels from player names in the history.
+
 ## Platform decision
 
 We agreed to start with a **browser game designed for laptops and tablets**, with a compact phone layout tested from the first prototype. A teacher can share a link with a class, and a friend can take an open seat without installing anything. The main challenge is helping people read the flow of goods and make a decision together. A 2D board and normal text controls serve both tasks.

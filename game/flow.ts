@@ -1,3 +1,4 @@
+import { t } from './i18n.ts'
 // Both green segments show the same shipment, once against available
 // inventory and once against requests. All three rows share a scale.
 export function flowBars(stock: number, backlog: number, pending: number, shipped: number, received: number) {
@@ -15,7 +16,7 @@ export function flowBars(stock: number, backlog: number, pending: number, shippe
       <span class="${kind}"><b>${remainder}</b> ${result}</span>
     </div>`
   }
-  return bar('Available', available, stock, 'stock', 'in stock')
-    + bar('Requested', requested, backlog, 'owing', 'still owed')
-    + bar('On order', outstanding, pending, 'waiting', 'pending')
+  return bar(t('Available'), available, stock, 'stock', t('in stock'))
+    + bar(t('Requested'), requested, backlog, 'owing', t('still owed'))
+    + bar(t('On order'), outstanding, pending, 'waiting', t('pending'))
 }

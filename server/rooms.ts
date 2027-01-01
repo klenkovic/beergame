@@ -35,6 +35,7 @@ interface Room {
   watchers: Map<string, Watcher>
   overrides: Record<number, number>
   controllers: Partial<Record<string, string>>[]
+  botFrom: Partial<Record<string, number>>
   orders: Map<string, number>
   decisions: Map<string, Decision>
   shopOverrides: ShopOverrides
@@ -167,6 +168,7 @@ function snapshot(room: Room, now: number, player?: Participant): RoomState {
     if (match) {
       // Overlay locked decisions on a detached ledger. Never write into a player's history.
       state.controllers = structuredClone(room.controllers)
+      state.botFrom = { ...room.botFrom }
       if ('network' in match) {
         state.networkLedger = structuredClone(match.history)
         for (const [id, d] of room.decisions) {
@@ -331,7 +333,11 @@ function removeParticipant(room: Room, player: Participant, now: number) {
     room.revision++
     if (room.match) {
       room.slots.find(slot => slot.role === player.role)!.mode = room.settings.policy
-      if (!room.orders.has(player.role) && !room.decisions.has(player.role)) room.controllers.at(-1)![player.role] = room.settings.policy + ' AI'
+      // A submitted decision still belongs to the departing player, even if
+      // their display name happens to match a generated bot label.
+      const submitted = room.orders.has(player.role) || room.decisions.has(player.role)
+      room.botFrom[player.role] = room.controllers.length + Number(submitted)
+      if (!submitted) room.controllers.at(-1)![player.role] = room.settings.policy + ' AI'
     }
   }
   const remaining = successors(room)
@@ -412,6 +418,7 @@ function launch(room: Room) {
   }
   for (const slot of room.slots) {
     if (slot.mode === 'open' && !room.players.has(slot.role)) slot.mode = room.settings.policy
+    if (slot.mode !== 'closed' && !room.players.has(slot.role)) room.botFrom[slot.role] = 1
   }
   room.controllers.push(controllers(room))
 }
@@ -454,7 +461,7 @@ export function roomAction(command: Record<string, unknown>, now = Date.now()) {
     }
     if (rooms.size >= 1000) throw new RoomError(503, 'All rooms are occupied. Try again later.')
     const room: Room = {
-      code: newCode(), settings, host, players: new Map(), watchers: new Map(), overrides: {}, controllers: [],
+      code: newCode(), settings, host, players: new Map(), watchers: new Map(), overrides: {}, controllers: [], botFrom: {},
       slots: roomSites(settings).map(role => ({ role, mode: 'open' })), revision: 0,
       orders: new Map(), decisions: new Map(), shopOverrides: {}, expires: now + idleLifetime,
     }
